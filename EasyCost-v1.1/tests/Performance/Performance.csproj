@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><UseWPF>true</UseWPF><TargetFramework>net10.0-windows</TargetFramework><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/EasyCost.Infrastructure/EasyCost.Infrastructure.csproj"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/EasyCost.Desktop/EasyCost.Desktop.csproj"/></ItemGroup>
+</Project>

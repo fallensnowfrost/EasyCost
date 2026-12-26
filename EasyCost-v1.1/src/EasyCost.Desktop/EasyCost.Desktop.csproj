@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <Version>2.0.0</Version>
+    <Product>简账 EasyCost</Product>
+    <Company>EasyCost</Company>
+    <Description>简账 · 本地个人记账</Description>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets/EasyCost.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Performance"/>
+    <Resource Include="Assets/EasyCost.ico"/>
+    <EmbeddedResource Include="Assets/Notices.txt" LogicalName="EasyCost.Notices"/>
+    <Resource Include="Assets/Logo/EasyCost-1024.png"/>
+    <ProjectReference Include="../EasyCost.Infrastructure/EasyCost.Infrastructure.csproj"/>
+    <ProjectReference Include="../EasyCost.Domain/EasyCost.Domain.csproj"/>
+  </ItemGroup>
+</Project>

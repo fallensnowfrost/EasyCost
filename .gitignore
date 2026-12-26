@@ -1,0 +1,55 @@
+# Local .NET SDK, package caches and build output
+.dotnet/
+dotnet-sdk-*.zip
+**/bin/
+**/obj/
+.nuget/
+.cli/
+artifacts/
+TestResults/
+*.msi
+*.wixpdb
+*.pdb
+*.exe
+*.dll
+*.nupkg
+*.zip
+
+# EasyCost ledgers, SQLite sidecars, backup state and imported statements
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+Backups/
+shortcuts.json
+*.csv
+*.xlsx
+*.xls
+*.bak
+
+# Local credentials, signing keys and environment overrides
+.env
+.env.*
+!.env.example
+secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.pubxml
+
+# IDE state, logs and temporary files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.log
+*.binlog
+*.tmp
+~$*
+__pycache__/

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../src/EasyCost.Infrastructure/EasyCost.Infrastructure.csproj"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/EasyCost.Domain/EasyCost.Domain.csproj"/></ItemGroup>
+</Project>

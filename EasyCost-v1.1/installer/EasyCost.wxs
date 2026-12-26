@@ -1,0 +1,32 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="$(var.Product)" Manufacturer="EasyCost" Version="$(var.Version)"
+           Language="2052" Codepage="936" Scope="perUser" InstallerVersion="500"
+           ProductCode="$(var.ProductCode)" UpgradeCode="$(var.UpgradeCode)">
+    <SummaryInformation Description="简账 EasyCost Windows x64" Codepage="936"/>
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="已安装更新版本的简账，请使用当前版本。"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Icon Id="EasyCost.ico" SourceFile="src/EasyCost.Desktop/Assets/EasyCost.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="EasyCost.ico"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Launch Condition="Installed OR (VersionNT64 AND NOT ARM64)" Message="简账需要 Windows x64。"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="Programs" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="$(var.Folder)">
+          <Component Id="Application" Guid="$(var.ComponentCode)">
+            <File Id="DesktopExe" Source="$(var.Executable)" Name="EasyCost.exe" />
+            <RegistryValue Root="HKCU" Key="Software\$(var.Folder)" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+            <?ifndef Verification ?>
+              <Shortcut Id="StartShortcut" Directory="ProgramMenuFolder" Name="简账 EasyCost"
+                        Target="[#DesktopExe]" WorkingDirectory="INSTALLFOLDER" Icon="EasyCost.ico" />
+              <RemoveFolder Id="AppFolder" On="uninstall"/>
+            <?endif?>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="EasyCost" Title="简账" Level="1">
+      <ComponentRef Id="Application"/>
+    </Feature>
+  </Package>
+</Wix>

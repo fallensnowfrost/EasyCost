@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/EasyCost.Infrastructure/EasyCost.Infrastructure.csproj"/>
+  <Project Path="src/EasyCost.Domain/EasyCost.Domain.csproj"/>
+  <Project Path="src/EasyCost.Desktop/EasyCost.Desktop.csproj"/>
+  <Project Path="tests/Rules/Rules.csproj"/>
+  <Project Path="tests/Performance/Performance.csproj"/>
+</Solution>
