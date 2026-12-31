@@ -15,7 +15,12 @@ $msi=Join-Path $Packages $msiName
 function Invoke-Installer([string]$Path,[string]$Step,[string]$Mode='/i'){
     $Path=(Get-Item -LiteralPath $Path).FullName
     $log=Join-Path $env:RUNNER_TEMP "$Step.log"
-    $process=Start-Process msiexec.exe -ArgumentList "$Mode `"$Path`" /qn /norestart /L*v `"$log`"" -PassThru -Wait -WindowStyle Hidden
+    Write-Host "Starting $Step with $Path"
+    $process=Start-Process msiexec.exe -ArgumentList "$Mode `"$Path`" /qn /norestart /L*v! `"$log`"" -PassThru -WindowStyle Hidden
+    if(!$process.WaitForExit(120000)){
+        if(Test-Path $log){Get-Content -LiteralPath $log -Tail 20}
+        throw "$Step timed out waiting for msiexec"
+    }
     if($process.ExitCode){
         Select-String 'Return value 3|Error [0-9]{4}' -LiteralPath $log -Context 5,1
         throw "$Step failed with exit code $($process.ExitCode)"
@@ -28,6 +33,7 @@ function Test-App([string]$Version){
     if(!(Test-Path $shortcut)){throw 'Missing Start menu shortcut'}
     if(Get-Process -Name EasyCost -ErrorAction SilentlyContinue){throw 'Unexpected running EasyCost instance'}
     # Exercise the installed Unicode shortcut through the Windows shell.
+    Write-Host "Launching $Version from Start menu"
     (New-Object -ComObject Shell.Application).ShellExecute($shortcut)
     $end=(Get-Date).AddSeconds(60)
     do {
@@ -45,6 +51,7 @@ function Test-App([string]$Version){
         if($app.MainWindowTitle -notlike '*EasyCost*' -or !$app.Responding -or !(Test-Path $ledger)){
             throw "Main window did not start: $($app.MainWindowTitle)"
         }
+        Write-Host "Closing $Version"
         if(!$app.CloseMainWindow() -or !$app.WaitForExit(20000) -or $app.ExitCode){throw 'Failed to exit cleanly'}
         Write-Host "PASS start, ledger and normal exit $Version"
     } finally {if(!$app.HasExited){$app.Kill()}}
