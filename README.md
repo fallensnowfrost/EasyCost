@@ -6,6 +6,13 @@ Windows x64 本地个人记账工具，使用 WPF、.NET 10 和 SQLite。管理�
 
 解压免安装包后运行 `EasyCost.Desktop.exe`，保留同目录的运行库。升级前先在设置页手动备份。默认数据目录为 `%LOCALAPPDATA%\EasyCost\Data`，建议另存一份备份到其他设备。
 
+### 2.3 账单整理与隐私
+
+- 在账单页按标签组合筛选，选中一笔交易即可复制到今天，核对后保存。原凭证不会复制。
+- 在新增或编辑账单时添加图片和 PDF。附件随账本备份、加密及回收站恢复。普通报表只含标签和附件数。
+- 点击标题栏的「隐藏账本」可临时遮挡页面和正在编辑的内容。密码保护仍由设置页控制。
+- 程序界面统一内嵌 MiSans，包括金额和日期。运行时无需安装字体。升级前请手动备份，不要再用旧版本写入新账本。
+
 ### 2.2 财务管理
 
 左侧「财务」页汇总总资产、总负债和净资产，可查看年度报告、管理信用卡、花呗、白条、借入借出、分期消费和储蓄目标。所有操作只更新本地账本。
@@ -30,10 +37,11 @@ Windows x64 本地个人记账工具，使用 WPF、.NET 10 和 SQLite。管理�
 
 ## 本地开发
 
-在 Windows x64 安装 .NET 10 SDK 后，从仓库根目录运行以下命令。
+在 Windows x64 安装 .NET 10 SDK 后，从仓库根目录使用 PowerShell 7 运行以下命令。首次构建前请阅读[小米 MiSans 字体许可](https://hyperos.mi.com/font/zh/download/)。字体准备脚本从小米下载官方包并校验四个字重，也可以用 `-Archive` 指定已下载的官方 MiSans.zip。字体缓存位于 Git 忽略的 `.cli/MiSans`，仅内嵌到应用中。
 
 ```powershell
 Set-Location EasyCost-v1.1
+./tools/GetMiSans.ps1
 dotnet restore EasyCost.slnx --locked-mode
 dotnet build EasyCost.slnx -c Release --no-restore
 dotnet run --project tests/Rules -c Release --no-build
