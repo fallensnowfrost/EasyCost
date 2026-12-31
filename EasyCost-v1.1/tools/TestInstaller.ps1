@@ -13,6 +13,7 @@ if((Test-Path $exe) -or (Test-Path $data) -or (Test-Path $shortcut)){throw 'Expe
 $Packages=(Resolve-Path $Packages).Path
 $msi=Join-Path $Packages $msiName
 function Invoke-Installer([string]$Path,[string]$Step,[string]$Mode='/i'){
+    $Path=(Get-Item -LiteralPath $Path).FullName
     $log=Join-Path $env:RUNNER_TEMP "$Step.log"
     $process=Start-Process msiexec.exe -ArgumentList "$Mode `"$Path`" /qn /norestart /L*v `"$log`"" -PassThru -Wait -WindowStyle Hidden
     if($process.ExitCode){
@@ -25,11 +26,17 @@ function Test-App([string]$Version){
     if((Get-Item $exe).VersionInfo.ProductVersion.Split('+')[0] -ne $Version){throw 'Wrong installed executable'}
     if((Get-ItemPropertyValue HKCU:\Software\EasyCost Version) -ne $Version){throw 'Incorrect MSI version'}
     if(!(Test-Path $shortcut)){throw 'Missing Start menu shortcut'}
-    $target=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
-    if($target -ne $exe){throw "Unexpected shortcut target $target"}
-    $app=Start-Process -FilePath $target -PassThru -WindowStyle Hidden
+    if(Get-Process -Name EasyCost -ErrorAction SilentlyContinue){throw 'Unexpected running EasyCost instance'}
+    # Exercise the installed Unicode shortcut through the Windows shell.
+    (New-Object -ComObject Shell.Application).ShellExecute($shortcut)
+    $end=(Get-Date).AddSeconds(60)
+    do {
+        Start-Sleep -Milliseconds 500
+        $app=Get-Process -Name EasyCost -ErrorAction SilentlyContinue | Where-Object Path -eq $exe | Select-Object -First 1
+    } until($app -or (Get-Date) -ge $end)
+    if(!$app){throw "Start menu shortcut failed to launch $exe"}
     try {
-        $end=(Get-Date).AddSeconds(60)
+        $null=$app.Handle
         do {
             Start-Sleep -Milliseconds 500
             $app.Refresh()
@@ -43,7 +50,7 @@ function Test-App([string]$Version){
     } finally {if(!$app.HasExited){$app.Kill()}}
 }
 if($Scenario -eq 'upgrade'){
-    Invoke-Installer "$Packages/baseline.msi" 'install-baseline'
+    Invoke-Installer (Join-Path $Packages 'baseline.msi') 'install-baseline'
     New-Item -ItemType Directory -Force (Split-Path $ledger) | Out-Null
     Copy-Item "$Packages/fixture.db" $ledger
     Test-App '2.3.0'
