@@ -36,7 +36,8 @@ public partial class MainWindow
         var today=DateOnly.FromDateTime(Now);
         if(locked || lastRun==today || ActiveSheet!=null) return;
         lastRun=today;
-        if(plans.Orders.Length==0 && plans.Limits.Length==0) return;
+        if(plans.Orders.Length==0 && plans.Limits.Length==0 && plans.Repayments.Length==0 &&
+           plans.Credit.Length==0 && plans.Goals.Length==0) return;
         PlanAction(()=>{
             store.PostOrders(plans,plans.Orders.Where(o=>o.Automatic).ToArray(),today);
             if(plans.Orders.Length>0) plans=store.LoadPlans();
@@ -162,7 +163,7 @@ public partial class MainWindow
         var auto=new CheckBox {Content="到期自动记账（仅记录，不发起扣款）",Margin=new Thickness(0,12,0,0)};
         if(order)
         {
-            Field("名称，例如房租、工资、信用卡还款",name);
+            Field("名称，例如房租、工资。本金还款请到财务页处理",name);
             Field("账户",account);
             Field("类型",kind);
             kind.SelectionChanged+=(_,_)=>{category.ItemsSource=CategoryNames(kind.SelectedIndex==1);category.SelectedIndex=0;};

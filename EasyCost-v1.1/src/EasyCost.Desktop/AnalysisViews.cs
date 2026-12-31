@@ -120,7 +120,7 @@ public partial class MainWindow
     {
         var balances=report.Balances(book.Accounts,bills,statsAccount);
         panel.Children.Add(Figure(currency.Symbol+" "+Money(balances[^1]),28,"#285BC1"));
-        panel.Children.Add(CaptionText($"截至 {report.Trend[^1].To:yyyy-MM-dd}  ·  含账户期初余额和校准，账户间转账不改变总资产",13,muted));
+        panel.Children.Add(CaptionText($"截至 {report.Trend[^1].To:yyyy-MM-dd}  ·  含账户期初余额和校准，账户间转账不改变净资产",13,muted));
         var chart=new Canvas {Height=184,Margin=new Thickness(0,12,0,0)};
         var points=report.Trend.Select((t,i)=>t with {Income=balances[i],Net=balances[i]}).ToArray();
         chart.SizeChanged+=(_,_)=>DrawTrend(chart,points,true);

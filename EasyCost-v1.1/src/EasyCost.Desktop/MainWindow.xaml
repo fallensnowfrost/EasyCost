@@ -48,7 +48,7 @@
      <Style TargetType="ListBoxItem"><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Foreground" Value="#DEEBFF"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-       <Border Name="Item" Height="44" Margin="0,3" CornerRadius="8" Background="Transparent">
+       <Border Name="Item" Height="40" Margin="0,3" CornerRadius="8" Background="Transparent">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
          <local:Glyph Symbol="{TemplateBinding Tag}" Foreground="{TemplateBinding Foreground}" Height="22" Width="22"/>
          <ContentPresenter Name="Caption" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -63,6 +63,7 @@
      </Style>
     </ListBox.ItemContainerStyle>
     <ListBoxItem Tag="home" AutomationProperties.Name="首页" Content="首页"/><ListBoxItem Tag="bills" AutomationProperties.Name="账单" Content="账单"/><ListBoxItem Tag="stats" AutomationProperties.Name="统计" Content="统计"/><ListBoxItem Tag="wallet" AutomationProperties.Name="账户" Content="账户"/><ListBoxItem Tag="calendar" AutomationProperties.Name="计划" Content="计划"/><ListBoxItem Tag="settings" AutomationProperties.Name="设置" Content="设置"/>
+    <ListBoxItem Tag="card" AutomationProperties.Name="财务" Content="财务"/>
    </ListBox>
   </StackPanel>
   <Button DockPanel.Dock="Bottom" Name="QuickAdd" ToolTip="记一笔" AutomationProperties.Name="记一笔" Tag="add" Content="记一笔" Click="NewBill" Margin="8,20" Padding="0,8" Background="{DynamicResource AccentBrush}" Foreground="White"/>
@@ -86,8 +87,10 @@
    </DockPanel>
   </Border>
   <Button Name="PlanNotice" DockPanel.Dock="Top" Tag="calendar" Click="ShowPlans" Visibility="Collapsed" Margin="0,0,0,10" HorizontalAlignment="Left"/>
+  <Button Name="FinanceNotice" DockPanel.Dock="Top" Tag="card" Click="ShowFinance" Visibility="Collapsed" Margin="0,0,0,10" HorizontalAlignment="Left"/>
   <Grid x:Name="PageBody">
   <ScrollViewer Name="PlanPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="PlanBody"/></ScrollViewer>
+  <ScrollViewer Name="FinancePage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="FinanceBody"/></ScrollViewer>
   <ScrollViewer Name="StatsPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel Name="StatsBody" Margin="0,0,4,0"/>
   </ScrollViewer>

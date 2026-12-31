@@ -27,7 +27,8 @@ public sealed class Glyph : Control
         "微信零钱"=>("chat","#188654","#DAF7E9"),
         "支付宝余额"=>("pay","#116AC8","#E0F0FF"),
         "现金"=>("cash","#946009","#FFF1CF"),
-        "银行卡"=>("card","#3452B5","#E4EBFF"),
+        "银行卡" or "信用卡" or "花呗" or "白条"=>("card","#3452B5","#E4EBFF"),
+        "借入" or "借出" or "分期"=>("wallet","#946009","#FFF1CF"),
         "其他收入" or "其他支出" or "其他"=>("other","#536786","#E9EEF5"),
         _=>(name,"#1856B8","#E3EBFF")
     };

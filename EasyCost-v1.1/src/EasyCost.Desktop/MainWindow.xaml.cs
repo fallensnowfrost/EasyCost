@@ -73,7 +73,7 @@ public partial class MainWindow : Window
         bool narrow=width<1000;
         Rail.Width=narrow?64:184;
         Nav.Tag=narrow?"compact":"wide";
-        Brand.Visibility=English.Visibility=ShowWhen(!narrow && (ActualHeight==0 || ActualHeight>=620));
+        Brand.Visibility=English.Visibility=ShowWhen(!narrow && (ActualHeight==0 || ActualHeight>=650));
         QuickAdd.Content=narrow?"":"记一笔";
 
     }
@@ -236,6 +236,11 @@ public partial class MainWindow : Window
         var name=new TextBox { Text=editing?.Name??"" };
         var kind=new ComboBox { ItemsSource=new[]{"支出","收入","转账","退款"},SelectedIndex=(int)(old?.Kind??Kind.Expense) };
         var accountType=new ComboBox { ItemsSource=new[]{"银行卡","微信零钱","支付宝余额","现金","其他"},SelectedIndex=0 };
+        if(editing!=null && Finance.IsManaged(editing.Type))
+        {
+            accountType.ItemsSource=new[]{"银行卡",editing.Type};
+            accountType.IsEnabled=false;
+        }
         string bank=editing==null?"银行卡":BankMarks.For(editing);
         if(!BankMarks.Banks.ContainsKey(bank)) bank="银行卡";
         if(editing!=null) accountType.SelectedItem=BankMarks.Banks.ContainsKey(editing.Type)?"银行卡":editing.Type;
