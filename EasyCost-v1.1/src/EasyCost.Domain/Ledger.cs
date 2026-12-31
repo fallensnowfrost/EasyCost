@@ -10,6 +10,18 @@ public record Bill(Guid Id, Kind Kind, long Fen, Guid AccountId, Guid? Destinati
     long Version = 1, DateTime UpdatedUtc = default)
 {
     public bool IsAdjustment=>Category=="余额校准";
+    public string Tags {get; init;}="";
+    public int AttachmentCount {get; init;}
+    public IEnumerable<string> TagNames=>Tags.Split(' ',StringSplitOptions.RemoveEmptyEntries);
+    public static string NormalizeTags(string raw)
+    {
+        var names=raw.Normalize().Split([' ', '\t','\r','\n',',','，','、','#','＃',';','；'],
+            StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if(names.Length>10 || names.Any(n=>n.Length>24 || n.Any(char.IsControl)))
+            throw new ArgumentException("每笔最多 10 个标签，每个标签最多 24 个字符。");
+        return string.Join(" ",names);
+    }
     public long Delta(Guid account) => account == AccountId
         ? Kind is Kind.Expense or Kind.Transfer ? -Fen : Fen
         : Destination == account ? Fen : 0;
@@ -88,12 +100,13 @@ public class Ledger
     }
 
     public IEnumerable<Bill> Query(DateOnly? start=null, DateOnly? end=null, Guid? account=null,
-        Kind? kind=null, string? category=null,string? note=null)
+        Kind? kind=null, string? category=null,string? note=null,string? tag=null)
     {
         if(start>end) throw new ArgumentException("开始日期不能晚于结束日期。");
         return Bills.Where(b=> !(b.Day<start || b.Day>end) &&
             (!account.HasValue || b.Delta(account.Value)!=0) &&
             (kind==null || b.Kind==kind) && (category==null || b.Category==category) &&
+            (string.IsNullOrEmpty(tag) || b.TagNames.Contains(tag,StringComparer.OrdinalIgnoreCase)) &&
             (string.IsNullOrWhiteSpace(note) || b.Note.Contains(note.Trim(),StringComparison.OrdinalIgnoreCase)));
     }
 

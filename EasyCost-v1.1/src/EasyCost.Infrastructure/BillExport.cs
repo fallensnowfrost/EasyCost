@@ -21,12 +21,12 @@ public static class BillExport
         var names=book.Accounts.ToDictionary(a=>a.Id,a=>a.Name);
         IEnumerable<string[]> Rows()
         {
-            yield return ["交易日期","时间","收支类型","金额","账户","转入账户","分类","备注","账单编号"];
+            yield return ["交易日期","时间","收支类型","金额","账户","转入账户","分类","备注","账单编号","标签","附件数"];
             foreach(var b in bills)
                 yield return [b.Day.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),
                     b.Time?.ToString("HH:mm",CultureInfo.InvariantCulture)??"",KindLabel(b),
                     (b.Fen/100m).ToString("F2",CultureInfo.InvariantCulture),names[b.AccountId],
-                    b.Destination is Guid id?names[id]:"",b.Category,b.Note,b.Id.ToString()];
+                    b.Destination is Guid id?names[id]:"",b.Category,b.Note,b.Id.ToString(),b.Tags,b.AttachmentCount.ToString(CultureInfo.InvariantCulture)];
         }
         var tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";
         try
@@ -86,7 +86,7 @@ public static class BillExport
         Start("worksheet");
         Start("cols");
         int column=0;
-        foreach(var width in new[]{15,10,14,18,22,22,16,45,40})
+        foreach(var width in new[]{15,10,14,18,22,22,16,45,40,30,10})
         {
             Start("col");
             xml.WriteAttributeString("min",(++column).ToString());
@@ -125,7 +125,7 @@ public static class BillExport
         }
         xml.WriteEndElement();
         Start("autoFilter");
-        xml.WriteAttributeString("ref",$"A1:I{n}");
+        xml.WriteAttributeString("ref",$"A1:K{n}");
         xml.WriteEndElement();
         xml.WriteEndElement();
     }
