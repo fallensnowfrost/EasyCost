@@ -1,4 +1,4 @@
-param([switch]$Offline,[switch]$CreateZip)
+param([switch]$Offline,[switch]$CreateZip,[switch]$Versioned)
 $ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -7,6 +7,11 @@ try {
     $sdk="$PWD\..\.dotnet\dotnet.exe"
     if(!(Test-Path $sdk)){ $sdk='dotnet.exe' }
     $name='EasyCost-win-x64'
+    if($Versioned){
+        $project=[xml](Get-Content -Raw src/EasyCost.Desktop/EasyCost.Desktop.csproj)
+        $version=[version]$project.Project.PropertyGroup.Version
+        $name="EasyCost-$version-win-x64"
+    }
     $out="$PWD\artifacts\$name"
     $archive="$out.zip"
     $options=@()
