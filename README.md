@@ -1,10 +1,30 @@
 # 简账 EasyCost
 
-Windows x64 本地个人记账工具，使用 WPF、.NET 10 和 SQLite。管理多个账户、转账、退款、预算、周期账单和统计，支持账本加密及备份恢复。无需连接银行或支付平台。
+在 Windows x64 上管理现金、银行卡、微信和支付宝的流水。简账将账本保存在本机，可离线使用，支持加密、自动备份和从已有账单导入。无需连接银行或支付平台。
+
+**[下载最新正式版](https://github.com/fallensnowfrost/EasyCost/releases/latest)**　·　[更新日志](CHANGELOG.md)　·　[使用说明](EasyCost-v1.1/使用与验证.md)　·　[Windows 自动测试](https://github.com/fallensnowfrost/EasyCost/actions/workflows/windows.yml)
+
+![首页展示各账户余额、月度收支和每日账单](docs/screenshots/home-preview.png)
+
+| 按标签筛选账单 | 收支统计 |
+| --- | --- |
+| ![标签和凭证](docs/screenshots/tagged-bills.png) | ![收支趋势和分类](docs/screenshots/stats-preview.png) |
+| **资产负债与储蓄目标** | **深色模式下的预算和计划** |
+| ![财务概览](docs/screenshots/finance.png) | ![深色模式](docs/screenshots/dark-preview.png) |
+
+截图来自程序的模拟账本。
 
 ## 使用
 
-解压免安装包后运行 `EasyCost.Desktop.exe`，保留同目录的运行库。升级前先在设置页手动备份。默认数据目录为 `%LOCALAPPDATA%\EasyCost\Data`，建议另存一份备份到其他设备。
+在正式版页面的 Assets 中选择下列一种。两种版本均包含 .NET 运行库及 MiSans 字体。
+
+| 文件 | 使用方法 |
+| --- | --- |
+| `EasyCost-版本号-x64.msi` | 双击安装，随后从 Windows 开始菜单打开「简账 EasyCost」。仅为当前用户安装。 |
+| `EasyCost-版本号-win-x64.zip` | 完整解压，在新目录运行 `EasyCost.Desktop.exe`。 |
+| `SHA256SUMS.txt` | 用 PowerShell 的 `Get-FileHash` 与对应文件的 SHA-256 对照。当前安装包未签名。 |
+
+升级前在设置页手动备份并退出程序。安装版可运行新版 MSI 直接升级，免安装版请解压到新目录。两个版本共用 `%LOCALAPPDATA%\EasyCost\Data`，卸载保留账本，建议另存一份备份到其他设备。
 
 ### 2.3 账单整理与隐私
 
@@ -33,7 +53,7 @@ Windows x64 本地个人记账工具，使用 WPF、.NET 10 和 SQLite。管理�
 - 在账单页打开「账单工具」，导出所有匹配记录、批量修改分类或恢复误删账单。导出的 CSV 与 Excel 是明文报表，完整恢复请用账本备份。
 - 账户页支持按日期查看日终余额。设置页可以关闭联网自动校时。
 
-详见[使用与验证](EasyCost-v1.1/使用与验证.md)。源代码路径沿用历史目录名，版本号以桌面项目为准。
+详见[使用与验证](EasyCost-v1.1/使用与验证.md)。源代码路径沿用历史目录名，版本号以桌面项目为准。[1.1 版设计文档及验收记录](docs/history/1.1/)仅供历史查阅。
 
 ## 本地开发
 
@@ -54,4 +74,15 @@ dotnet run --project src/EasyCost.Desktop -c Release --no-build
 
 ## 打包
 
-在 `EasyCost-v1.1` 中运行 `./tools/Publish.ps1 -CreateZip` 生成 `artifacts/EasyCost-win-x64.zip`。如需 MSI，请先将 WiX 4.0.6 工具安装至仓库根目录的 `.cli/wix`，再运行 `./tools/BuildInstaller.ps1`。对外发布前请在隔离系统中验证安装、升级、卸载和备份恢复。
+从 `EasyCost-v1.1` 目录执行以下命令。版本号取自桌面项目的 `Version`。安装包、免安装 ZIP 和校验文件统一生成到 `artifacts/releases/<版本号>/`，中间文件位于 `artifacts/build/<版本号>/`。
+
+```powershell
+dotnet tool install wix --version 4.0.6 --tool-path ../.cli/wix
+./tools/BuildRelease.ps1
+```
+
+## 发布流程
+
+更新桌面项目版本和 [CHANGELOG.md](CHANGELOG.md)，提交拉取请求。工作流使用固定的 2.3.0 源码生成迁移样本，验证普通及加密账本，再用两台独立的 GitHub 托管 Windows 运行器测试全新安装与升级、启动和卸载后数据保留。
+
+发布时向已验证的提交推送与项目版本对应的 `v主版本.次版本.修订号` 标签。工作流重新验证该提交，核对 SHA-256，创建 GitHub Release 草稿，上传测试过的三个文件后转为正式版。普通分支推送不会创建 Release。
