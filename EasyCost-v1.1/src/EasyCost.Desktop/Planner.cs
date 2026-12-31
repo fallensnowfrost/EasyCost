@@ -203,6 +203,11 @@ public partial class MainWindow
         sheet.Open();
     }
 
+    private sealed class ImportList : ListBox
+    {
+        public void SelectNew(int count)=>SetSelectedItems(Items.Cast<string>().Take(count));
+    }
+
     private void ImportBills(object sender,RoutedEventArgs args)
     {
         if(book.Accounts.Count==0){Prompt.Show(this,"请先添加账户。");return;}
@@ -224,11 +229,10 @@ public partial class MainWindow
             if(candidates.Length==0) return;
             if(result.ReviewRows.Length>0)
                 preview.Children.Add(CaptionText("待复核记录与已有账单或本文件其他行相似，默认不导入。核对后点击对应行选中。",13,muted));
-            var list=new ListBox {Height=235,SelectionMode=SelectionMode.Multiple,ItemsSource=candidates.Select((b,index)=>
+            var list=new ImportList {Height=235,SelectionMode=SelectionMode.Multiple,ItemsSource=candidates.Select((b,index)=>
                 $"{index+1} {(index>=result.Rows.Length?"[待复核] ":"")}{b.Day:yyyy-MM-dd} {b.Time:HH:mm}  {(b.Kind==Kind.Expense?"支出":b.Kind==Kind.Refund?"退款":"收入")} {Money(b.Fen)}   {b.Category}   {b.Note}  {result.TradeNumbers[b.Id]}").ToArray()};
             preview.Children.Add(list);
-            list.SelectAll();
-            for(int i=result.Rows.Length;i<candidates.Length;i++) list.SelectedItems.Remove(list.Items[i]);
+            list.SelectNew(result.Rows.Length);
             preview.Children.Add(ToolButton("核对并导入",()=>PlanAction(()=>{
                 var chosen=list.SelectedItems.Cast<string>().ToHashSet();
                 var selected=candidates.Where((_,i)=>chosen.Contains((string)list.Items[i])).ToArray();

@@ -128,7 +128,8 @@
       <TextBlock Name="RegionNote" Text="货币只改变显示单位，不换算金额。历史交易日期保持不变。" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <WrapPanel Margin="-4,8,0,8"><Button Name="SaveRegion" Content="保存设置" Tag="backup" Click="ApplyRegion" Background="{DynamicResource AccentBrush}" Foreground="White"/><Button Name="SyncButton" Content="立即校时" Tag="clock" Click="SyncClick"/></WrapPanel>
       <TextBlock Name="TimeStatus" TextWrapping="Wrap"/>
-      <TextBlock Text="启动时及每小时向微软网站请求时间，不发送账本内容。断网仍可记账。" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}"/>
+      <CheckBox Name="AutoSyncTime" Content="启动时及每小时自动校时" IsChecked="True" Margin="0,8,0,0"/>
+      <TextBlock Text="校时会向微软网站请求时间，不发送账本内容。关闭自动校时并保存后仍可手动校时。" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource MutedBrush}"/>
      </StackPanel>
     </Border>
     <Border Background="{DynamicResource PanelBrush}" CornerRadius="12" Padding="18" Margin="0,16,0,8">
