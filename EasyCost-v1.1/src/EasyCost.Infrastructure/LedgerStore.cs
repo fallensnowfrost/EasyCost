@@ -90,7 +90,7 @@ public sealed partial class LedgerStore
         tx.Commit();
     }
 
-    private static (Ledger,long) Read(SqliteConnection db,SqliteTransaction tx)
+    private static (Ledger,long) Read(SqliteConnection db,SqliteTransaction tx,List<Bill>? trash=null)
     {
         if(Scalar(db,tx,"PRAGMA user_version")!=1) throw new InvalidDataException("版本不兼容");
         using(var check=Command(db,tx,"PRAGMA quick_check"))
@@ -145,7 +145,11 @@ public sealed partial class LedgerStore
                     b=b with { Destination=Guid.Parse(r.GetString(12)) };
                 }
                 book.Save(b,DateTime.MaxValue);
-                if(deleted) book.Delete(id);
+                if(deleted)
+                {
+                    trash?.Add(b);
+                    book.Delete(id);
+                }
             }
         }
         if(Scalar(db,tx,"SELECT count(*) FROM entries")!=Scalar(db,tx,
@@ -281,6 +285,40 @@ public sealed partial class LedgerStore
 
     public void Save(Bill bill,Guid request,long expected=0,bool delete=false) =>
         Write((next,tx)=>SaveCore(next,tx,bill,request,expected,delete),request);
+
+    public Bill[] DeletedBills()
+    {
+        using var db=Open(file,SqliteOpenMode.ReadOnly);
+        using var tx=db.BeginTransaction(deferred:true);
+        var trash=new List<Bill>();
+        if(Read(db,tx,trash).Item2!=revision) throw new ArgumentException("账本已变化，请重新打开。");
+        return trash.OrderByDescending(b=>b.UpdatedUtc).ToArray();
+    }
+
+    public void RestoreBill(Guid id,long expected) => Write((next,tx)=>{
+        var trash=new List<Bill>();
+        Read(tx.Connection!,tx,trash);
+        var bill=trash.SingleOrDefault(b=>b.Id==id && b.Version==expected)
+            ?? throw new ArgumentException("账单已恢复或版本已变化。");
+        var utc=time.GetUtcNow().UtcDateTime;
+        next.Save(bill with {Version=expected+1,UpdatedUtc=utc},time.GetLocalNow().DateTime);
+        // The original entries remain intact on soft delete, including both transfer legs.
+        Execute(tx,"UPDATE transactions SET deleted=0,version=version+1,updated_utc=$0 WHERE id=$1",
+            utc.ToString("O"),id.ToString());
+        Execute(tx,"INSERT INTO receipts VALUES($0,$1,$2,$3,$4)",Guid.NewGuid().ToString(),
+            id.ToString(),expected+1,utc.ToString("O"),"restore");
+    });
+
+    public void Recategorize(IEnumerable<Bill> selection,string category) => Write((next,tx)=>{
+        if(string.IsNullOrWhiteSpace(category) || category=="余额校准") throw new ArgumentException("请选择日常分类。");
+        foreach(var item in selection)
+        {
+            var bill=next.Find(item.Id);
+            if(bill==null || bill.Version!=item.Version || bill.Kind==Kind.Transfer || bill.IsAdjustment)
+                throw new ArgumentException("仅可修改当前有效的日常收支和退款。");
+            if(bill.Category!=category) SaveCore(next,tx,bill with {Category=category},Guid.NewGuid(),item.Version);
+        }
+    });
 
     private void SaveCore(Ledger next,SqliteTransaction tx,Bill bill,Guid request,long expected=0,bool delete=false)
     {

@@ -419,12 +419,14 @@ static class DpiChecks
         if(MainWindow.WalletName("微信零钱")!="微信" || MainWindow.WalletName("支付宝余额")!="支付宝" || MainWindow.WalletName("银行卡")!=null)
             throw new Exception("钱包默认名");
         ((ComboBox)prefs.FindName("CurrencyChoice")).SelectedIndex=1;
+        ((CheckBox)prefs.FindName("AutoSyncTime")).IsChecked=false;
         var zones=(ComboBox)prefs.FindName("ZoneChoice");
         zones.SelectedItem=zones.Items.Cast<TimeZoneInfo>().First(z=>z.Id=="Pacific Standard Time");
         ((Button)prefs.FindName("SaveRegion")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         prefs.Close();
         var reopened=new MainWindow(new LedgerStore(temp,new RegionClock()));
-        if(((ComboBox)reopened.FindName("CurrencyChoice")).SelectedIndex!=1 ||
+        if(((CheckBox)reopened.FindName("AutoSyncTime")).IsChecked!=false ||
+            ((ComboBox)reopened.FindName("CurrencyChoice")).SelectedIndex!=1 ||
             ((TimeZoneInfo)((ComboBox)reopened.FindName("ZoneChoice")).SelectedItem).Id!="Pacific Standard Time" ||
             !((TextBlock)reopened.FindName("BalanceCaption")).Text.Contains("美元")) throw new Exception("地区保存");
         var region=(Border)reopened.FindName("RegionCard");
@@ -498,7 +500,8 @@ static class DpiChecks
             var settingsPage=(FrameworkElement)settings.Content;
             settings.Content=null;
             Render(settingsPage,"settings",scale,1120,800,"账本与备份","总开关","程序内","全局");
-            if(All<CheckBox>(settingsPage).Count(c=>c.Template.FindName("Track",c)!=null)!=4)
+            var toggles=All<CheckBox>(settingsPage).Where(c=>c.Template.FindName("Track",c)!=null).ToArray();
+            if(toggles.Length!=5 || !toggles.Any(c=>c.Name=="AutoSyncTime"))
                 throw new Exception("开关样式缺失");
             settings.Close();
             Render(new WheelPanel(false,new DateTime(2024,3,15),limit,false),"date-wheel",scale,338,360,"选择日期","2024年","03月","15日");

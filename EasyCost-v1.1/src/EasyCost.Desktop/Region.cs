@@ -44,7 +44,8 @@ public partial class MainWindow
         new("HKD","港元","HK$"),new("TWD","新台币","NT$"),new("JPY","日元","JP¥"),new("SGD","新加坡元","S$"),
         new("AUD","澳元","A$"),new("CAD","加元","C$"),new("KRW","韩元","₩"),new("MYR","林吉特","RM"),
         new("THB","泰铢","฿"),new("INR","印度卢比","₹"),new("CHF","瑞士法郎","CHF")];
-    private record Region(string Currency,string Zone);
+    private record Region(string Currency,string Zone,bool? AutoSync=null);
+    private bool autoSync=true;
     private Currency currency=currencies[0];
     private string RegionFile=>store.DataFile+".region.json";
     private DateTime Now=>store.Clock.GetLocalNow().DateTime;
@@ -66,6 +67,8 @@ public partial class MainWindow
             {
                 currency=currencies.FirstOrDefault(c=>c.Code==saved.Currency)??currency;
                 zone=zones.FirstOrDefault(z=>z.Id==saved.Zone)??zone;
+                autoSync=saved.AutoSync??true;
+                AutoSyncTime.IsChecked=autoSync;
             }
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException)
@@ -78,12 +81,12 @@ public partial class MainWindow
         Start.Now=End.Now=()=>Now;
         timer.Tick+=async (_,_)=>{
             UpdateTime();
-            if(Stopwatch.GetElapsedTime(lastAttempt)>=TimeSpan.FromHours(1)) await SyncTime();
+            if(autoSync && Stopwatch.GetElapsedTime(lastAttempt)>=TimeSpan.FromHours(1)) await SyncTime();
         };
         Loaded+=async (_,_)=>{
             if(store.Clock is not RegionClock) return;
             timer.Start();
-            await SyncTime();
+            if(autoSync) await SyncTime();
         };
         Closed+=(_,_)=>timer.Stop();
     }
@@ -120,12 +123,13 @@ public partial class MainWindow
         if(CurrencyChoice.SelectedItem is not Currency c || ZoneChoice.SelectedItem is not TimeZoneInfo zone) return;
         try
         {
-            File.WriteAllText(RegionFile+".tmp",JsonSerializer.Serialize(new Region(c.Code,zone.Id)));
+            File.WriteAllText(RegionFile+".tmp",JsonSerializer.Serialize(new Region(c.Code,zone.Id,AutoSyncTime.IsChecked==true)));
             File.Move(RegionFile+".tmp",RegionFile,true);
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
         { Prompt.Show(this,"无法保存设置，请检查目录权限和可用空间。","保存失败");return; }
         currency=c;
+        autoSync=AutoSyncTime.IsChecked==true;
         if(store.Clock is RegionClock clock) clock.Zone=zone;
         UpdateUnits();
         RegionNote.Text="已保存。货币只改变显示单位，不换算金额。历史交易日期保持不变。";

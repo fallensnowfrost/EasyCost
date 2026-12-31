@@ -76,7 +76,7 @@ public partial class MainWindow
         AccountsPage.Visibility=ShowWhen(page==3);
         SettingsPage.Visibility=ShowWhen(page==5);
         PlanPage.Visibility=ShowWhen(page==4);
-        ImportButton.Visibility=ShowWhen(page==1);
+        BillToolsButton.Visibility=ImportButton.Visibility=ShowWhen(page==1);
         UpdatePlans(page);
         LedgerPanel.Visibility=ShowWhen(page<2);
         Balances.Visibility=Period.Visibility=ShowWhen(page==0);
@@ -133,6 +133,7 @@ public partial class MainWindow
             ActionButton("删除账户",()=>DeleteAccount(a));
             ((Button)actions.Children[^1]).Foreground=Brushes.Firebrick;
             ActionButton("校准余额",()=>AdjustBalance(a));
+            ActionButton("历史余额",()=>HistoryBalance(a));
             var title=Glyph.Caption(BankMarks.For(a),$"{a.Name}     {currency.Symbol} {Money(book.Balance(a))}");
             var label=(TextBlock)title.Children[1];
             label.FontSize=18;

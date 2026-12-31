@@ -46,6 +46,37 @@ Check(ParseFen("0.10")+ParseFen("0.20")==30,"整数分");
 foreach (string s in new[]{"","0","-1","1.001","92233720368547758.08"}) Reject(()=>ParseFen(s),"拒绝非法金额 "+s);
 
 var path=Path.Combine(Path.GetTempPath(),"EasyCost-"+Guid.NewGuid(),"Data","ledger.db");
+{
+    var toolsPath=Path.Combine(Path.GetDirectoryName(path)!,"tools.db");
+    var editStore=new LedgerStore(toolsPath);
+    editStore.Add(bank);
+    editStore.Add(wechat);
+    editStore.Save(t,Guid.NewGuid());
+    editStore.Save(t,Guid.NewGuid(),1,true);
+    var removed=editStore.DeletedBills().Single();
+    editStore.RestoreBill(removed.Id,removed.Version);
+    Reject(()=>editStore.RestoreBill(removed.Id,removed.Version),"拒绝重复恢复");
+    var reopened=new LedgerStore(toolsPath);
+    Check(reopened.DeletedBills().Length==0 && reopened.Book.Balance(bank)==100000 &&
+        reopened.Book.Balance(wechat)==100000 && reopened.Book.Find(t.Id)!.Version==3,"回收站恢复转账两端及版本");
+    var purchase=expense with {Id=Guid.NewGuid(),Day=day};
+    var returned=purchase with {Id=Guid.NewGuid(),Kind=Kind.Refund};
+    reopened.AddBatch([purchase,returned]);
+    Reject(()=>reopened.Recategorize([purchase,t],"餐饮"),"批量包含转账时拒绝");
+    Check(new LedgerStore(toolsPath).Book.Find(purchase.Id)!.Category=="购物","批量失败整批回滚");
+    reopened.Recategorize([purchase,returned],"餐饮");
+    Check(new LedgerStore(toolsPath).Book.Bills.Count(b=>b.Category=="餐饮")==2,"同时修改退款及支出分类");
+    Check(reopened.Book.BalanceAt(bank,prior)==100000 && reopened.Book.BalanceAt(bank,day)==100000,"历史日终余额含转账和退款");
+    var exportRow=purchase with {Note="=123,\"测试\"\n下一行"};
+    var csvFile=toolsPath+".csv";
+    BillExport.Save(csvFile,reopened.Book,[exportRow],false);
+    Check(File.ReadAllText(csvFile).Contains("\"'=123,\"\"测试\"\"\n下一行\""),"CSV 防公式与换行引号转义");
+    var excelFile=toolsPath+".xlsx";
+    BillExport.Save(excelFile,reopened.Book,[exportRow],true);
+    var savedRow=Statement.Read(excelFile,bank,new Ledger(),DateTime.Now).Rows.Single();
+    Check(savedRow.Fen==purchase.Fen && savedRow.Note==exportRow.Note,"Excel 保留金额及文本");
+    Reject(()=>BillExport.Save(toolsPath,reopened.Book,[exportRow],false),"拒绝覆盖数据库文件");
+}
 var store=new LedgerStore(path);
 Check(new LedgerStore(path).Book.Accounts.Count==0,"重开空库");
 foreach(var a in new[]{bank,wechat,ali}) store.Add(a);
@@ -311,6 +342,17 @@ if(args.Contains("--upgrade"))
     File.WriteAllText(csv,"微信支付账单\n交易时间,交易类型,商品,收/支,金额(元),当前状态,交易单号\n2024-02-10 11:12:34,商户消费,咖啡,支出,¥18.20,支付成功,12345\n2024-02-10 11:12:34,商户消费,咖啡,支出,¥18.20,支付成功,12345\n2024-02-10,转账,转账,收入,30,已收钱,77777");
     var wxStatement=Statement.Read(csv,acct,vault.Book,DateTime.Now);
     Check(wxStatement.Rows.Single().Category=="餐饮" && wxStatement.Duplicates==1 && wxStatement.Ignored==1,"微信导入过滤和去重");
+    var imported=vault.Book.Copy();
+    imported.Save(wxStatement.Rows.Single(),DateTime.Now);
+    File.WriteAllText(csv,File.ReadAllText(csv).Replace("12345","54321"));
+    var similar=Statement.Read(csv,acct,imported,DateTime.Now);
+    Check(similar.Rows.Length==0 && similar.ReviewRows.Length==1 && similar.Duplicates==1 &&
+        similar.TradeNumbers[similar.ReviewRows[0].Id]=="54321","不同单号同分钟同金额可复核，同单号只出现一次");
+    imported.Save(similar.ReviewRows.Single(),DateTime.Now);
+    Check(Statement.Read(csv,acct,imported,DateTime.Now).Duplicates==2,"复核入账后重新导入仍可去重");
+    File.WriteAllText(csv,"交易日期,收/支,金额\n2024-02-10,支出,12\n2024-02-10,支出,12");
+    var noNumber=Statement.Read(csv,acct,vault.Book,DateTime.Now);
+    Check(noNumber.Rows.Single().Id!=noNumber.ReviewRows.Single().Id,"无单号的两笔相同消费可以分别入账");
     File.WriteAllText(csv,"交易时间,交易分类,商品说明,收/支,金额,交易状态,交易订单号\n2024-02-10,交通出行,地铁,支出,3.80,交易成功,88888");
     Check(Statement.Read(csv,acct,vault.Book,DateTime.Now).Rows.Single().Fen==380,"支付宝中文表头");
     File.WriteAllText(csv,"交易日期,借方金额,贷方金额,摘要\n2024-02-10,0,3500.90,工资");

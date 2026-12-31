@@ -10,6 +10,8 @@ namespace EasyCost.Infrastructure;
 
 public record Statement(Bill[] Rows,int Duplicates,int Ignored,int Invalid)
 {
+    public Bill[] ReviewRows { get; init; } = [];
+    public Dictionary<Guid,string> TradeNumbers { get; init; } = new();
     private static IEnumerable<string[]> Lines(string path)
     {
         if(Path.GetExtension(path).Equals(".xlsx",StringComparison.OrdinalIgnoreCase))
@@ -59,6 +61,9 @@ public record Statement(Bill[] Rows,int Duplicates,int Ignored,int Invalid)
     {
         if(new FileInfo(path).Length>24000000) throw new ArgumentException("请分批导入，每个文件不超过 24 MB。");
         var rows=new List<Bill>();
+        var review=new List<Bill>();
+        var numbers=new Dictionary<Guid,string>();
+        var occurrences=new Dictionary<string,int>();
         var known=book.Bills.Select(b=>(b.AccountId,b.Day,b.Time,b.Kind,b.Fen,b.Note)).ToHashSet();
         var ids=new HashSet<Guid>();
         int date=-1,amount=-1,flow=-1,credit=-1,debit=-1,note=-1,status=-1,number=-1,type=-1,stamp=-1;
@@ -124,13 +129,23 @@ public record Statement(Bill[] Rows,int Duplicates,int Ignored,int Invalid)
                     Has("居住","房租","水费","电费","物业")?"居住":Has("购物","超市","淘宝","京东","日用")?"购物":"其他支出";
                 var trade=Get(number);
                 var identity=trade.Length>2?trade:$"{day:yyyyMMdd}|{minute:HHmm}|{fen}|{memo}";
-                var id=LedgerStore.StableId($"statement/{account.Id:N}/{kind}/{identity}");
-                if(!ids.Add(id) || book.Find(id)!=null || known.Contains((account.Id,day,minute,kind,fen,memo))){dup++;continue;}
-                rows.Add(new(id,kind,fen,account.Id,null,day,minute,category,memo,default));
+                var key=$"statement/{account.Id:N}/{kind}/{identity}";
+                // Preserve existing IDs. Identical rows without a trade number need separate reviewable IDs.
+                if(trade.Length<=2)
+                {
+                    int index=occurrences.GetValueOrDefault(key);
+                    occurrences[key]=index+1;
+                    if(index>0) key+=$"/occurrence/{index}";
+                }
+                var id=LedgerStore.StableId(key);
+                if(!ids.Add(id) || book.Find(id)!=null){dup++;continue;}
+                var target=known.Add((account.Id,day,minute,kind,fen,memo)) ? rows : review;
+                target.Add(new(id,kind,fen,account.Id,null,day,minute,category,memo,default));
+                numbers[id]=trade;
             }
             catch(Exception ex) when(ex is ArgumentException or FormatException or OverflowException){bad++;}
         }
         if(date<0) throw new ArgumentException("未识别表头。请提供交易日期、金额和收支方向，或分别列出收入金额与支出金额。");
-        return new(rows.ToArray(),dup,skip,bad);
+        return new(rows.ToArray(),dup,skip,bad){ReviewRows=review.ToArray(),TradeNumbers=numbers};
     }
 }
