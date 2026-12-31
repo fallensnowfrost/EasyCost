@@ -1,19 +1,17 @@
 param([switch]$Offline,[switch]$CreateZip,[switch]$Versioned)
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/ReleaseInfo.ps1"
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
     $env:DOTNET_CLI_HOME=[IO.Path]::GetFullPath("$PWD\..\.cli")
     $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
     $sdk="$PWD\..\.dotnet\dotnet.exe"
     if(!(Test-Path $sdk)){ $sdk='dotnet.exe' }
-    $name='EasyCost-win-x64'
-    if($Versioned){
-        $project=[xml](Get-Content -Raw src/EasyCost.Desktop/EasyCost.Desktop.csproj)
-        $version=[version]$project.Project.PropertyGroup.Version
-        $name="EasyCost-$version-win-x64"
-    }
-    $out="$PWD\artifacts\$name"
-    $archive="$out.zip"
+    # -Versioned remains accepted for older callers. All output is versioned now.
+    $name=$releaseName
+    $out="$buildDir/$name"
+    $archive="$releaseDir/$name.zip"
+    New-Item -ItemType Directory -Force $releaseDir | Out-Null
     $options=@()
     if($Offline){ $options+='-p:NuGetAudit=false' }
     & $sdk publish src/EasyCost.Desktop/EasyCost.Desktop.csproj -c Release -m:1 -r win-x64 --self-contained true -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -p:SatelliteResourceLanguages=zh-Hans -p:NuGetLockFilePath=obj/publish.lock.json -o $out @options
@@ -24,8 +22,7 @@ try {
     }
     if(Get-ChildItem $out -Force -Recurse -File | Where-Object Name -Match '(\.db($|-)|shortcuts\.json|\.bak$|\.tmp$)'){throw 'Unexpected user data in publish output'}
     Copy-Item -LiteralPath "$PWD\使用与验证.md" -Destination "$out\使用与验证.md" -Force
-    Copy-Item -LiteralPath "$PWD\W7验收记录.md" -Destination "$out\W7验收记录.md" -Force
-    Copy-Item -LiteralPath "$PWD\W8安装与验证.md" -Destination "$out\W8安装与验证.md" -Force
+    Copy-Item -LiteralPath "$PWD/../CHANGELOG.md" -Destination "$out/CHANGELOG.md" -Force
     $notices=New-Item -ItemType Directory -Force -Path "$out\Licenses"
     $packages=Join-Path $env:DOTNET_CLI_HOME '.nuget/packages'
     $manifest=Get-Content "$out\EasyCost.Desktop.deps.json" -Raw -Encoding UTF8 | ConvertFrom-Json
