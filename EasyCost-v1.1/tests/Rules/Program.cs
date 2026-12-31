@@ -46,6 +46,37 @@ Check(ParseFen("0.10")+ParseFen("0.20")==30,"整数分");
 foreach (string s in new[]{"","0","-1","1.001","92233720368547758.08"}) Reject(()=>ParseFen(s),"拒绝非法金额 "+s);
 
 var path=Path.Combine(Path.GetTempPath(),"EasyCost-"+Guid.NewGuid(),"Data","ledger.db");
+{
+    var toolsPath=Path.Combine(Path.GetDirectoryName(path)!,"tools.db");
+    var editStore=new LedgerStore(toolsPath);
+    editStore.Add(bank);
+    editStore.Add(wechat);
+    editStore.Save(t,Guid.NewGuid());
+    editStore.Save(t,Guid.NewGuid(),1,true);
+    var removed=editStore.DeletedBills().Single();
+    editStore.RestoreBill(removed.Id,removed.Version);
+    Reject(()=>editStore.RestoreBill(removed.Id,removed.Version),"拒绝重复恢复");
+    var reopened=new LedgerStore(toolsPath);
+    Check(reopened.DeletedBills().Length==0 && reopened.Book.Balance(bank)==100000 &&
+        reopened.Book.Balance(wechat)==100000 && reopened.Book.Find(t.Id)!.Version==3,"回收站恢复转账两端及版本");
+    var purchase=expense with {Id=Guid.NewGuid(),Day=day};
+    var returned=purchase with {Id=Guid.NewGuid(),Kind=Kind.Refund};
+    reopened.AddBatch([purchase,returned]);
+    Reject(()=>reopened.Recategorize([purchase,t],"餐饮"),"批量包含转账时拒绝");
+    Check(new LedgerStore(toolsPath).Book.Find(purchase.Id)!.Category=="购物","批量失败整批回滚");
+    reopened.Recategorize([purchase,returned],"餐饮");
+    Check(new LedgerStore(toolsPath).Book.Bills.Count(b=>b.Category=="餐饮")==2,"同时修改退款及支出分类");
+    Check(reopened.Book.BalanceAt(bank,prior)==100000 && reopened.Book.BalanceAt(bank,day)==100000,"历史日终余额含转账和退款");
+    var exportRow=purchase with {Note="=123,\"测试\"\n下一行"};
+    var csvFile=toolsPath+".csv";
+    BillExport.Save(csvFile,reopened.Book,[exportRow],false);
+    Check(File.ReadAllText(csvFile).Contains("\"'=123,\"\"测试\"\"\n下一行\""),"CSV 防公式与换行引号转义");
+    var excelFile=toolsPath+".xlsx";
+    BillExport.Save(excelFile,reopened.Book,[exportRow],true);
+    var savedRow=Statement.Read(excelFile,bank,new Ledger(),DateTime.Now).Rows.Single();
+    Check(savedRow.Fen==purchase.Fen && savedRow.Note==exportRow.Note,"Excel 保留金额及文本");
+    Reject(()=>BillExport.Save(toolsPath,reopened.Book,[exportRow],false),"拒绝覆盖数据库文件");
+}
 var store=new LedgerStore(path);
 Check(new LedgerStore(path).Book.Accounts.Count==0,"重开空库");
 foreach(var a in new[]{bank,wechat,ali}) store.Add(a);

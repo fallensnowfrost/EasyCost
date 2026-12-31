@@ -71,6 +71,7 @@
   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
    <Button DockPanel.Dock="Right" Content="记一笔" Tag="add" Click="NewBill" Background="{DynamicResource AccentBrush}" Foreground="White"/>
    <Button DockPanel.Dock="Right" Name="ImportButton" Content="导入账单" Tag="down" Click="ImportBills"/>
+   <Button DockPanel.Dock="Right" Name="BillToolsButton" Content="账单工具" Click="OpenBillTools"/>
    <Button DockPanel.Dock="Right" Name="AddAccount" Content="添加账户" Tag="wallet" Click="NewAccount"/>
 
    <StackPanel>
