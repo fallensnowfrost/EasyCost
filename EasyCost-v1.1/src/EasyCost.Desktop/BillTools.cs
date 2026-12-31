@@ -35,7 +35,7 @@ public partial class MainWindow
 
     private void OpenBillTools(object sender,RoutedEventArgs e)
     {
-        var matches=book.Query(start,end,filter,kindFilter,categoryFilter,keyword).ToArray();
+        var matches=MatchingBills().ToArray();
         var sheet=ToolSheet("账单工具",out var body,510);
         body.Children.Add(CaptionText($"当前已应用的筛选共 {matches.Length} 笔，包含所有分页。导出的文件未加密，请妥善保存。",14,muted));
         var actions=new WrapPanel {Margin=new Thickness(0,12,0,12)};

@@ -1,3 +1,5 @@
+MiSans 由小米科技有限责任公司提供，作为应用程序资源内嵌。字体许可与官方来源 https://hyperos.mi.com/font/zh/download/
+
 银行标识来源 https://github.com/cellier/bank-icon-cn/tree/master/svg ，商标归各自权利人所有，仅用于识别账户。
 Microsoft.Data.Sqlite.Core 10.0.16
 The MIT License (MIT)

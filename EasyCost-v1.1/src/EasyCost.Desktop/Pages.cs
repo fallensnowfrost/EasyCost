@@ -11,7 +11,8 @@ public partial class MainWindow
 {
     private DateOnly? start,end;
     private Kind? kindFilter;
-    private string? categoryFilter,keyword;
+    private string? categoryFilter,keyword,tagFilter;
+    private IEnumerable<Bill> MatchingBills()=>book.Query(start,end,filter,kindFilter,categoryFilter,keyword,tagFilter);
     private bool AllBills => Nav.SelectedIndex==1;
     private static Visibility ShowWhen(bool value)=>value?Visibility.Visible:Visibility.Collapsed;
     private void Navigate(object sender,SelectionChangedEventArgs args)
@@ -26,7 +27,8 @@ public partial class MainWindow
     {
         start=end=null;
         kindFilter=null;
-        keyword=categoryFilter=null;
+        keyword=categoryFilter=tagFilter=null;
+        ByTag.SelectedIndex=0;
         Start.SelectedDate=End.SelectedDate=null;
         Keyword.Clear();
         ByKind.SelectedIndex=ByCategory.SelectedIndex=0;
@@ -59,6 +61,7 @@ public partial class MainWindow
         kindFilter=ByKind.SelectedIndex>0?(Kind)(ByKind.SelectedIndex-1):null;
         categoryFilter=ByCategory.SelectedIndex>0?ByCategory.Text:null;
         keyword=Keyword.Text;
+        tagFilter=ByTag.SelectedIndex>0?ByTag.SelectedItem as string:null;
         RefreshPage();
     }
     private void ShowAccount(Guid id)
@@ -93,6 +96,11 @@ public partial class MainWindow
             var names=book.Accounts.Select(a=>a.Name).Prepend("全部账户").ToList();
             ByAccount.ItemsSource=names;
             ByAccount.SelectedIndex=book.Accounts.ToList().FindIndex(a=>a.Id==filter)+1;
+            var tags=book.Bills.Where(b=>b.Tags.Length>0).SelectMany(b=>b.TagNames)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+            if(tagFilter!=null && !tags.Contains(tagFilter,StringComparer.OrdinalIgnoreCase)) tags.Add(tagFilter);
+            ByTag.ItemsSource=tags.Prepend("全部标签").ToArray();
+            ByTag.SelectedIndex=tags.FindIndex(t=>t.Equals(tagFilter,StringComparison.OrdinalIgnoreCase))+1;
         }
         return page>=2;
     }
@@ -141,7 +149,7 @@ public partial class MainWindow
             var title=Glyph.Caption(BankMarks.For(a),$"{a.Name}     {currency.Symbol} {Money(book.Balance(a))}");
             var label=(TextBlock)title.Children[1];
             label.FontSize=18;
-            label.FontWeight=FontWeights.SemiBold;
+            label.FontWeight=UiFonts.SemiBold;
             group.Children.Add(title);
             group.Children.Add(new TextBlock {Text=$"{a.Type}     {a.Start:yyyy-MM-dd} 起    期初 {currency.Symbol} {Money(a.Opening)}",
                 Foreground=Brushes.SlateGray,Margin=new Thickness(0,6,0,6)});

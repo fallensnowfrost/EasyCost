@@ -108,7 +108,7 @@ public partial class MainWindow
             handled=true;
             if(recordGlobal!=null && GlobalKey(keys) is BindingKey active) {recordGlobal(active);return IntPtr.Zero;}
             Dispatcher.InvokeAsync(()=>{
-                if(locked || !IsEnabled || !IsVisible || ActiveSheet!=null || OwnedWindows.Count!=0 || registered==0 || w.ToInt32()!=registered) return;
+                if(locked || covered || !IsEnabled || !IsVisible || ActiveSheet!=null || OwnedWindows.Count!=0 || registered==0 || w.ToInt32()!=registered) return;
                 if(WindowState==WindowState.Minimized) WindowState=WindowState.Normal;
                 Activate();
                 OpenEditor(book.Accounts.Count==0);
@@ -162,7 +162,7 @@ public partial class MainWindow
     }
     private void LocalKey(object sender,KeyEventArgs e)
     {
-        if(locked || ActiveSheet!=null || e.IsRepeat) return;
+        if(locked || covered || ActiveSheet!=null || e.IsRepeat) return;
         switch(Resolve(BindingKey.From(e),Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox or DatePicker))
         {
             case "new": e.Handled=true;NewBill(this,e);break;
@@ -208,7 +208,7 @@ public partial class MainWindow
     {
         var panel=ShortcutPanel;
         panel.Children.Clear();
-        panel.Children.Add(new TextBlock {Text="快捷键",FontSize=18,FontWeight=FontWeights.Bold,Margin=new Thickness(0,18,0,10)});
+        panel.Children.Add(new TextBlock {Text="快捷键",FontSize=18,FontWeight=UiFonts.Bold,Margin=new Thickness(0,18,0,10)});
         var toggles=new WrapPanel();
         panel.Children.Add(toggles);
         void Toggle(string title,bool value,Func<bool,Options> change)

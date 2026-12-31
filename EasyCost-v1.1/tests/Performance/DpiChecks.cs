@@ -23,6 +23,7 @@ static class DpiChecks
         var dpi=scale/100d;
         var root=new Border {Background=name.EndsWith("-preview")?new SolidColorBrush(Color.FromRgb(245,246,248)):Brushes.White,UseLayoutRounding=true,Child=element};
         TextElement.SetFontFamily(root,UiFonts.Body);
+        TextElement.SetFontWeight(root,UiFonts.Normal);
         TextElement.SetFontSize(root,14);
         VisualTreeHelper.SetRootDpi(root,new DpiScale(dpi,dpi));
         root.Measure(new Size(width,height));
@@ -31,6 +32,12 @@ static class DpiChecks
         Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ContextIdle);
         root.UpdateLayout();
 
+        foreach(var text in All<TextBlock>(root).Where(t=>t.ActualWidth>0 && !string.IsNullOrWhiteSpace(t.Text)))
+            if(!text.FontFamily.Equals(UiFonts.Body))
+                throw new Exception($"{name} 文本未使用 MiSans: {text.Text[..Math.Min(20,text.Text.Length)]} ({text.FontFamily})");
+        foreach(var control in All<Control>(root).Where(c=>c.ActualWidth>0 && c is TextBox or PasswordBox or ComboBox or Button or DatePicker))
+            if(!control.FontFamily.Equals(UiFonts.Body))
+                throw new Exception($"{name} 控件未使用 MiSans: {control.GetType().Name} {control.Name} ({control.FontFamily})");
         var bitmap=new RenderTargetBitmap((int)(width*dpi),(int)(height*dpi),96*dpi,96*dpi,PixelFormats.Pbgra32);
         bitmap.Render(root);
         var encoder=new PngBitmapEncoder();
@@ -55,6 +62,65 @@ static class DpiChecks
         }
         Console.WriteLine($"PASS {name} {scale}% {bitmap.PixelWidth}×{bitmap.PixelHeight}");
     }
+    private static void CheckBillTools(DateOnly day)
+    {
+        var db=new LedgerStore(Path.Combine(Path.GetTempPath(),"EC-bill-ui-"+Guid.NewGuid(),"Data","ledger.db"));
+        var account=new Account(Guid.NewGuid(),"日常账户",day.AddDays(-1),200000,"银行卡");
+        db.Add(account);
+        var bill=new Bill(Guid.NewGuid(),Kind.Expense,3850,account.Id,null,account.Start,null,"餐饮","工作午餐",default);
+        var image=new BillFile("餐费小票.png",Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
+        db.SaveWithFiles(bill,Guid.NewGuid(),0,"差旅 报销",[image]);
+        db.Save(bill with {Id=Guid.NewGuid(),Note="早餐"},Guid.NewGuid());
+        var w=new MainWindow(db);
+        void Click(Button b)=>b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void Press(string name)=>Click((Button)w.FindName(name));
+        ((ListBox)w.FindName("Nav")).SelectedIndex=1;
+        ((ComboBox)w.FindName("ByTag")).SelectedItem="差旅";
+        Press("RunSearch");
+        var grid=(DataGrid)w.FindName("Rows");
+        if(grid.Items.Count!=1) throw new Exception("界面标签筛选错误");
+        grid.SelectedIndex=0;
+        var view=(FrameworkElement)w.Content;
+        w.Content=null;
+        Render(view,"tagged-bills",100,1140,800,"复制","隐藏账本","附件 1   #差旅  #报销   工作午餐");
+        void Layout(FrameworkElement panel)
+        {
+            panel.Measure(new Size(440,720));
+            panel.Arrange(new Rect(0,0,440,720));
+            panel.UpdateLayout();
+        }
+        var detail=w.SelectedDetail();
+        Layout(detail);
+        Click(All<Button>(detail).Single(b=>b.Content as string=="查看附件（1）"));
+        var filePanel=(FrameworkElement)w.ActiveSheet!.Content;
+        Layout(filePanel);
+        Click(All<Button>(filePanel).Single(b=>b.Content as string=="预览"));
+        if(w.ActiveSheet?.Title!="图片预览") throw new Exception("图片预览未打开");
+        w.ActiveSheet.Close();
+        w.ActiveSheet!.Close();
+        Press("CopySelected");
+        var editor=w.ActiveSheet??throw new Exception("未打开复制账单");
+        var fields=(FrameworkElement)editor.Content;
+        Layout(fields);
+        var labels=All<TextBox>(fields).Single(t=>t.Name=="BillTags");
+        if(labels.Text!="差旅 报销" || db.Book.Bills.Count!=2) throw new Exception("复制草稿标签或保存时机错误");
+        labels.Text="差旅 通勤";
+        Press("PrivacyToggle");
+        if(((Grid)w.FindName("PrivacyCover")).Visibility!=Visibility.Visible ||
+            ((Grid)w.FindName("Layers")).Visibility!=Visibility.Hidden ||
+            ((DockPanel)w.FindName("Workspace")).Visibility!=Visibility.Hidden) throw new Exception("隐私遮挡失败");
+        Press("RevealBook");
+        if(w.ActiveSheet!=editor || labels.Text!="差旅 通勤") throw new Exception("隐藏后草稿丢失");
+        Click(All<Button>(fields).Single(b=>b.Content as string=="保存"));
+        var book=new LedgerStore(db.DataFile).Book;
+        var copy=book.Bills.Single(b=>b.Day==day);
+        if(copy.Id==bill.Id || copy.Note!=bill.Note || copy.Fen!=bill.Fen || copy.Tags!="差旅 通勤" ||
+            copy.AttachmentCount!=0 || book.Find(bill.Id) is not {Tags:"差旅 报销",AttachmentCount:1})
+            throw new Exception("复制结果错误");
+        w.Close();
+        Console.WriteLine("PASS 账单标签、附件预览、复制与隐私遮挡");
+    }
+
     private static void CheckCancellation(LedgerStore db)
     {
         var old=db.Book.Bills.Single();
@@ -267,6 +333,16 @@ static class DpiChecks
         var app=new App(testMode:true) {ShutdownMode=ShutdownMode.OnExplicitShutdown};
         app.DispatcherUnhandledException+=(_,e)=>{Console.WriteLine(e.Exception);Environment.Exit(3);};
         app.InitializeComponent();
+        foreach(var (weight,style) in new[]{(UiFonts.Normal,"regular"),(UiFonts.Medium,"medium"),
+            (UiFonts.SemiBold,"semibold"),(UiFonts.Bold,"bold")})
+        {
+            var face=new Typeface(UiFonts.Body,FontStyles.Normal,weight,FontStretches.Normal);
+            if(!face.TryGetGlyphTypeface(out var font) || !font.FamilyNames.Values.Contains("MiSans") ||
+                font.FontUri.Scheme!="pack" || !font.FontUri.AbsolutePath.EndsWith($"misans-{style}.ttf",StringComparison.OrdinalIgnoreCase)
+                || "简账￥金额0123456789".Any(c=>!font.CharacterToGlyphMap.ContainsKey(c)))
+                throw new Exception($"未从应用资源加载 MiSans {weight} {font?.FontUri}");
+            Console.WriteLine($"PASS MiSans {weight} {font.FontUri}");
+        }
         var db=new LedgerStore(Path.Combine(Path.GetTempPath(),"EC-DPI-"+Guid.NewGuid(),"Data","ledger.db"));
         var day=DateOnly.FromDateTime(DateTime.Today);
         var bank=new Account(Guid.NewGuid(),"测试银行卡 · 1234",day,9000000000000000000,"银行卡");
@@ -274,6 +350,7 @@ static class DpiChecks
         db.Save(new Bill(Guid.NewGuid(),Kind.Expense,1234567890123456,bank.Id,null,day,null,"餐饮",
             new string('长',500),default),Guid.NewGuid());
         CheckCancellation(db);
+        CheckBillTools(day);
         var icons=new System.Windows.Controls.Primitives.UniformGrid {Columns=4,Background=Brushes.White};
         foreach(var code in BankMarks.Banks.Keys)
         {

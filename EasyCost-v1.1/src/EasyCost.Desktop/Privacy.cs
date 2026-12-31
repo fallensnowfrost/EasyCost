@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.IO;
 using System.Diagnostics;
@@ -10,6 +11,18 @@ namespace EasyCost.Desktop;
 public partial class MainWindow
 {
     private bool locked;
+    private bool covered;
+    private void TogglePrivacy(object sender,RoutedEventArgs args)
+    {
+        if(locked) return;
+        covered=!covered;
+        Workspace.Visibility=Layers.Visibility=covered?Visibility.Hidden:Visibility.Visible;
+        PrivacyCover.Visibility=ShowWhen(covered);
+        PrivacyToggle.Content=covered?"显示账本":"隐藏账本";
+        if(covered) RevealBook.Focus();
+        else if(ActiveSheet is {} active) active.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        else PrivacyToggle.Focus();
+    }
     private long lastInput=Stopwatch.GetTimestamp();
     private string ThemePath=>store.DataFile+".appearance";
     private static PasswordBox PasswordField()=>new() {FontSize=18,Padding=new Thickness(10),Margin=new Thickness(0,10,0,10),MaxLength=256};
@@ -17,7 +30,7 @@ public partial class MainWindow
     {
         var panel=new StackPanel {Margin=new Thickness(24)};
         var window=new Window {Title="简账 · 解锁",Content=panel,WindowStartupLocation=WindowStartupLocation.CenterScreen,
-            Width=400,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,FontFamily=UiFonts.Body};
+            Width=400,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,FontFamily=UiFonts.Body,FontWeight=UiFonts.Normal};
         var entry=PasswordField();
         var status=CaptionText("请输入账本密码",14,muted);
         panel.Children.Add(IconTitle("wallet","简账 EasyCost",22));
@@ -40,6 +53,14 @@ public partial class MainWindow
     private void InitPlus()
     {
         plans=store.LoadPlans();
+        PreviewKeyDown+=(_,e)=>{
+            if(!locked && !e.IsRepeat && e.Key==Key.H && Keyboard.Modifiers==(ModifierKeys.Control|ModifierKeys.Shift)
+                && keys.Enabled && keys.Local && !keys.Keys.ContainsValue(BindingKey.From(e)))
+            {
+                e.Handled=true;
+                TogglePrivacy(this,e);
+            }
+        };
         UpdateProtection();
         PreviewMouseMove+=(_,_)=>lastInput=Stopwatch.GetTimestamp();
         PreviewMouseDown+=(_,_)=>lastInput=Stopwatch.GetTimestamp();
@@ -90,6 +111,8 @@ public partial class MainWindow
     {
         if(locked || !store.Protected) return;
         locked=true;
+        PrivacyToggle.IsEnabled=false;
+        PrivacyCover.Visibility=Visibility.Collapsed;
         Workspace.Visibility=Layers.Visibility=Visibility.Hidden;
         LockScreen.Visibility=Visibility.Visible;
         var panel=new StackPanel {Width=300,VerticalAlignment=VerticalAlignment.Center};
@@ -105,7 +128,9 @@ public partial class MainWindow
             locked=false;
             LockScreen.Children.Clear();
             LockScreen.Visibility=Visibility.Collapsed;
-            Workspace.Visibility=Layers.Visibility=Visibility.Visible;
+            PrivacyToggle.IsEnabled=true;
+            PrivacyCover.Visibility=ShowWhen(covered);
+            Workspace.Visibility=Layers.Visibility=covered?Visibility.Hidden:Visibility.Visible;
             lastInput=Stopwatch.GetTimestamp();
             CheckOrders();
         },true);

@@ -1,4 +1,4 @@
-param([switch]$Offline,[switch]$Verification,[string]$Version='2.2.0')
+param([switch]$Offline,[switch]$Verification,[string]$Version='2.3.0')
 $ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
@@ -13,7 +13,7 @@ try {
     $target='artifacts/single'
     $product='简账 EasyCost'
     $folder='EasyCost'
-    $id='8F280F17-66B5-4B4E-8E6E-CDFE4707574C'
+    $id='9A256B70-A85A-40B9-98CA-1ADDE89D39FF'
     $upgrade='36A78D61-D267-43A7-B334-0550C2065292'
     $component='BF031539-B663-46D4-B590-2256C82BE253'
     $output="artifacts/EasyCost-$Version-x64.msi"
@@ -37,11 +37,12 @@ try {
             '1.2.0' {'502B6D1C-D085-4521-8D0D-A742F203EB92'}
             '2.1.0' {'891EE648-C380-4DDC-8806-698A055FCF60'}
             '2.2.0' {'838C9702-A059-4370-8BCB-C34094045345'}
+            '2.3.0' {'C3E52800-5337-47B3-843E-6D9C585C7E3F'}
             default {throw 'Unexpected verification version'}
         }
         $output="artifacts/qa/Setup-$Version.msi"
         $target="artifacts/qa/single-$Version"
-    } elseif($Version -ne '2.2.0'){throw 'Assign a new product code before changing the release version.'}
+    } elseif($Version -ne '2.3.0'){throw 'Assign a new product code before changing the release version.'}
     dotnet publish src/EasyCost.Desktop/EasyCost.Desktop.csproj -c Release -m:1 -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:UseSharedCompilation=false -p:DebugType=None -p:DebugSymbols=false -p:SatelliteResourceLanguages=zh-Hans -p:NuGetLockFilePath=obj/single.lock.json "-p:Version=$Version" -o $target @argsPublish
     if($LASTEXITCODE -ne 0){throw 'Publish failed'}
     & $wix build installer/EasyCost.wxs -arch x64 -d "Product=$product" -d "Version=$Version" -d "Folder=$folder" -d "ProductCode=$id" -d "UpgradeCode=$upgrade" -d "ComponentCode=$component" -d "Executable=$target/EasyCost.Desktop.exe" @defines -o $output

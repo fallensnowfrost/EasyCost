@@ -45,7 +45,7 @@ public partial class MainWindow
         var panel=new StackPanel {Margin=new Thickness(22)};
         var dialog=Prompt.Shell(this,"恢复账本",panel,608);
         panel.Children.Add(Prompt.Heading("恢复账本",true));
-        panel.Children.Add(new TextBlock {Text="恢复将覆盖当前账本，不会合并交易。",FontSize=18,FontWeight=FontWeights.SemiBold});
+        panel.Children.Add(new TextBlock {Text="恢复将覆盖当前账本，不会合并交易。",FontSize=18,FontWeight=UiFonts.SemiBold});
         var cards=new System.Windows.Controls.Primitives.UniformGrid {Columns=2,Margin=new Thickness(0,14,0,14)};
         void Add(string name,DateTime stamp,int count,int rows)
         {

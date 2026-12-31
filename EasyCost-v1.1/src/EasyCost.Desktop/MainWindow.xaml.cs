@@ -115,7 +115,7 @@ public partial class MainWindow : Window
         UpdateBackupStatus();
         if(SwitchPage()) { results.Clear();return; }
         if(!AllBills) RefreshBalances();
-        var matches=AllBills ? book.Query(start,end,filter,kindFilter,categoryFilter,keyword)
+        var matches=AllBills ? MatchingBills()
             : book.Bills.Where(b=>b.Day.Year==month.Year && b.Day.Month==month.Month);
         results=matches.ToList();
         daily=DailyTotals(results);
@@ -145,14 +145,14 @@ public partial class MainWindow : Window
                 _ => (filter==null?"转账":filter==b.AccountId?"转出":"转入","","#1856B8")
             };
             return new Row(b,b.Day.ToString("yyyy-MM-dd")+"   "+(b.Time?.ToString("HH:mm")??"时间未填"),
-                label,flow,b.Note,sign+Money(b.Fen),darkMode?ThemeBrush(color).ToString():color) {
+                label,flow,BillSubtitle(b),sign+Money(b.Fen),darkMode?ThemeBrush(color).ToString():color) {
                     Icon=b.Kind==Kind.Refund?"退款":library.Categories.FirstOrDefault(c=>c.Name==b.Category) is {} custom
                         ? $"custom:{custom.Icon}:{custom.Color}" : label,
                     Group=continuation==b.Day ? daily[b.Day] with { Caption=daily[b.Day].Caption+" · 续" } : daily[b.Day]
                 };
         }).ToList();
         // Explicitly reserve the widest formatted value before WPF virtualizes the rows.
-        var face=new System.Windows.Media.Typeface(UiFonts.Amount,Rows.FontStyle,FontWeights.SemiBold,Rows.FontStretch);
+        var face=new System.Windows.Media.Typeface(UiFonts.Amount,Rows.FontStyle,UiFonts.SemiBold,Rows.FontStretch);
         double ppd=System.Windows.Media.VisualTreeHelper.GetDpi(Rows).PixelsPerDip;
         double required=rows.Select(r=>new System.Windows.Media.FormattedText(r.Amount,
             CultureInfo.InvariantCulture,FlowDirection.LeftToRight,face,16,
@@ -171,7 +171,16 @@ public partial class MainWindow : Window
         Empty.Content = book.Accounts.Count==0 ? "添加第一个账户" : AllBills && book.Bills.Any() ? "没有匹配账单，清空筛选" : AllBills?"还没有账单，记一笔":"本月还没有账单，记一笔";
     }
 
-    private void ShowActions(object sender,SelectionChangedEventArgs args)=>RowActions.Visibility=ShowWhen(Rows.SelectedItem is Row);
+    private void ShowActions(object sender,SelectionChangedEventArgs args)
+    {
+        RowActions.Visibility=ShowWhen(Rows.SelectedItem is Row);
+        CopySelected.IsEnabled=Rows.SelectedItem is Row {Bill.IsAdjustment:false};
+    }
+
+    private void CopyBill(object sender,RoutedEventArgs args)
+    {
+        if(Rows.SelectedItem is Row {Bill.IsAdjustment:false} row) OpenEditor(false,duplicate:row.Bill);
+    }
 
     private void CurrentMonth(object sender,RoutedEventArgs args)
     {
@@ -206,24 +215,28 @@ public partial class MainWindow : Window
         RefreshPage(keepPage:true);
     }
 
-    private void OpenEditor(bool account, Bill? old=null, Account? editing=null)
+    private void OpenEditor(bool account, Bill? old=null, Account? editing=null,Bill? duplicate=null)
     {
         if(ActiveSheet!=null) return;
-        var dialog=BuildEditor(account,old,editing);
+        Sheet dialog;
+        try {dialog=BuildEditor(account,old,editing,duplicate);}
+        catch(Exception ex){Prompt.Show(this,Failure(ex));return;}
         dialog.Saved=()=>RefreshPage(dialog.Tag as Guid?,keepPage:true);
         dialog.Open();
     }
 
     internal static string? WalletName(string? type)=>type switch {"微信零钱"=>"微信","支付宝余额"=>"支付宝",_=>null};
-    internal Sheet BuildEditor(bool account,Bill? old=null,Account? editing=null)
+    internal Sheet BuildEditor(bool account,Bill? old=null,Account? editing=null,Bill? duplicate=null)
     {
+        var seed=old??duplicate;
         var form=new StackPanel {Margin=new Thickness(22,6,22,8)};
         var layout=new DockPanel();
         var footer=new StackPanel {Margin=new Thickness(18,0,18,12)};
         DockPanel.SetDock(footer,Dock.Bottom);
         layout.Children.Add(footer);
         layout.Children.Add(new ScrollViewer {Content=form,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-        var dialog=new Sheet(this,editing!=null?"编辑账户":account?"添加账户":old==null?"记一笔":"编辑账单",layout,440,true);
+        var dialog=new Sheet(this,editing!=null?"编辑账户":account?"添加账户":duplicate!=null?"复制账单":old==null?"记一笔":"编辑账单",layout,440,true);
+        if(duplicate!=null) form.Children.Add(CaptionText("已填入原账单内容。日期设为今天，不复制附件。保存后新增一笔。",13,muted));
         TextBlock Field(string title, Control control)
         {
             var caption = new TextBlock { Text=title, Margin=new Thickness(0,10,0,4) };
@@ -234,7 +247,7 @@ public partial class MainWindow : Window
             return caption;
         }
         var name=new TextBox { Text=editing?.Name??"" };
-        var kind=new ComboBox { ItemsSource=new[]{"支出","收入","转账","退款"},SelectedIndex=(int)(old?.Kind??Kind.Expense) };
+        var kind=new ComboBox { ItemsSource=new[]{"支出","收入","转账","退款"},SelectedIndex=(int)(seed?.Kind??Kind.Expense) };
         var accountType=new ComboBox { ItemsSource=new[]{"银行卡","微信零钱","支付宝余额","现金","其他"},SelectedIndex=0 };
         if(editing!=null && Finance.IsManaged(editing.Type))
         {
@@ -263,7 +276,7 @@ public partial class MainWindow : Window
             Hint();
         }
         else Field("交易类型",kind);
-        var amount=new MoneyBox { Text=old!=null?(old.Fen/100m).ToString("F2",CultureInfo.InvariantCulture):account?"0.00":"", FontSize=20, FontFamily=UiFonts.Amount };
+        var amount=new MoneyBox { Text=seed!=null?(seed.Fen/100m).ToString("F2",CultureInfo.InvariantCulture):account?"0.00":"", FontSize=20, FontFamily=UiFonts.Amount };
         bool locked=editing!=null && store.HasHistory(editing.Id);
         if(editing!=null) amount.Text=(editing.Opening/100m).ToString("F2",CultureInfo.InvariantCulture);
         amount.IsReadOnly=locked;
@@ -274,11 +287,14 @@ public partial class MainWindow : Window
         var date=new WheelPicker { Now=()=>Now, Latest=locked?editing!.Start.ToDateTime(TimeOnly.MinValue):Now.Date, SelectedDate=editing?.Start.ToDateTime(TimeOnly.MinValue)??old?.Day.ToDateTime(TimeOnly.MinValue)??Now.Date };
         Field(account?"期初日期":"交易日期",date);
         var time=new WheelPicker { Now=()=>Now,Clock=true, Optional=true, Hint="时间未填", SelectedDate=old==null?Now:old.Time is TimeOnly t?Now.Date.Add(t.ToTimeSpan()):null};
-        var note=new TextBox { Text=old?.Note??"" };
+        var note=new TextBox { Text=seed?.Note??"" };
+        var tags=new TextBox {Text=seed?.Tags??"",Name="BillTags"};
+        var files=old==null?new List<BillFile>():store.FilesFor(old).ToList();
+        int changes=0;
         ComboBox Picker(Guid? selected) => new() { ItemsSource=book.Accounts, DisplayMemberPath="Name",SelectedValuePath="Id",
             SelectedValue=selected??book.Accounts.FirstOrDefault()?.Id };
-        var source=Picker(old?.AccountId??filter);
-        var target=Picker(old?.Destination??book.Accounts.FirstOrDefault(a=>a.Id!=(Guid?)source.SelectedValue)?.Id);
+        var source=Picker(seed?.AccountId??filter);
+        var target=Picker(seed?.Destination??book.Accounts.FirstOrDefault(a=>a.Id!=(Guid?)source.SelectedValue)?.Id);
         var category=new ComboBox();
         if(!account)
         {
@@ -296,17 +312,19 @@ public partial class MainWindow : Window
             var to=Field("转入账户",target);
             var cat=Field("分类",category);
             Field("备注",note);
+            Field("标签（用空格或逗号分隔）",tags);
+            AddFileEditor(form,tags,files,()=>changes++);
             void Switch()
             {
                 bool transfer=kind.SelectedIndex==2;
                 from.Text=transfer?"转出账户":"账户";
                 to.Visibility=target.Visibility=transfer?Visibility.Visible:Visibility.Collapsed;
                 cat.Visibility=category.Visibility=transfer?Visibility.Collapsed:Visibility.Visible;
-                category.ItemsSource=CategoryNames(kind.SelectedIndex==1,old?.Category);
+                category.ItemsSource=CategoryNames(kind.SelectedIndex==1,seed?.Category);
                 category.SelectedIndex=0;
             }
             Switch();
-            if(old!=null && old.Kind!=Kind.Transfer) category.SelectedItem=old.Category;
+            if(seed!=null && seed.Kind!=Kind.Transfer) category.SelectedItem=seed.Category;
             kind.SelectionChanged+=(_,_)=>Switch();
             var create=ToolButton("＋ 分类",()=>{
                 var added=NewCategory(kind.SelectedIndex==1);
@@ -399,14 +417,14 @@ public partial class MainWindow : Window
                         if(type==Kind.Refund) preview+="\n请核对原消费和退款金额。";
                         if(!Review(this,"余额预览",preview,"确认保存")) return;
                     }
-                    store.Save(bill,request,old?.Version??0);
+                    store.SaveWithFiles(bill,request,old?.Version??0,tags.Text,files);
                     dialog.Tag=bill.Id;
                     if(!AllBills)
                     {
                         month=day.AddDays(1-day.Day);
                         Nav.SelectedIndex=0;
                     }
-                    else if(!book.Query(start,end,filter,kindFilter,categoryFilter,keyword).Any(b=>b.Id==bill.Id) &&
+                    else if(!MatchingBills().Any(b=>b.Id==bill.Id) &&
                         Prompt.Show(this,"已保存，当前筛选条件下不可见。清空筛选查看？","保存成功",MessageBoxButton.YesNo)==MessageBoxResult.Yes)
                     {
                         filter=null;
@@ -419,7 +437,7 @@ public partial class MainWindow : Window
             finally { submit.IsEnabled=true;submit.Content="保存"; }
         };
         string[] Values() => [name.Text,bank,accountType.SelectedIndex.ToString(),kind.SelectedIndex.ToString(),amount.Text,date.SelectedDate?.ToString("yyyy-MM-dd")??"",time.SelectedDate?.ToString("HH:mm")??"",
-            source.SelectedIndex.ToString(),target.SelectedIndex.ToString(),category.SelectedIndex.ToString(),note.Text];
+            source.SelectedIndex.ToString(),target.SelectedIndex.ToString(),category.SelectedIndex.ToString(),note.Text,tags.Text,changes.ToString()];
         var initial=Values();
         dialog.AllowCancel=()=>initial.SequenceEqual(Values()) ||
             Prompt.Show(this,"放弃尚未保存的修改？","简账",MessageBoxButton.YesNo,

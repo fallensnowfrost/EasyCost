@@ -402,6 +402,7 @@ if(args.Contains("--upgrade"))
     Check(new LedgerStore(vaultpath,password:secret).Book.Bills.Count==2,"验证回滚后重启");
 }
 FinanceChecks.Run(Check,Reject);
+FileChecks.Run(Check,Reject);
 sealed class SimulatedClock : TimeProvider
 {
     private DateTimeOffset instant=DateTimeOffset.UtcNow;

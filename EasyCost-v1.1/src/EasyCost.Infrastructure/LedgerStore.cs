@@ -117,6 +117,7 @@ public sealed partial class LedgerStore
                 book.Add(new(accountId,name,Parse(r.GetString(2)),r.GetInt64(3),r.GetString(4)),DateOnly.MaxValue);
             }
 
+        var extras=ReadExtras(db,tx);
         using var bills=Command(db,tx,"""
             SELECT t.id,t.kind,t.amount_fen,t.day,t.minute,c.name,t.note,t.created_utc,t.updated_utc,t.version,
              t.deleted,c.kind,e.account_id,e.delta_fen
@@ -137,6 +138,7 @@ public sealed partial class LedgerStore
                     r.IsDBNull(4)?null:TimeOnly.MinValue.AddMinutes(r.GetInt32(4)),r.IsDBNull(5)?"":r.GetString(5),
                     r.GetString(6),Timestamp(r.GetString(7)),r.GetInt64(9),Timestamp(r.GetString(8)));
                 bool deleted=r.GetBoolean(10);
+                if(extras.Remove(id,out var info)) b=b with {Tags=info.Tags,AttachmentCount=info.Count};
                 if(b.Delta(b.AccountId)!=r.GetInt64(13)) throw new InvalidDataException();
                 if(kind==Kind.Transfer)
                 {
@@ -155,6 +157,7 @@ public sealed partial class LedgerStore
         if(Scalar(db,tx,"SELECT count(*) FROM entries")!=Scalar(db,tx,
             "SELECT count(*)+count(CASE WHEN kind='transfer' THEN 1 END) FROM transactions"))
             throw new InvalidDataException();
+        if(extras.Count!=0) throw new InvalidDataException("存在未关联账单的标签或附件。");
         foreach(var id in retired) book.DeleteAccount(id);
         return (book,Scalar(db,tx,"SELECT revision FROM ledger_state WHERE id=1"));
     }
@@ -177,10 +180,12 @@ public sealed partial class LedgerStore
         if(Scalar(db,tx,"SELECT revision FROM ledger_state WHERE id=1")!=revision)
             throw new ArgumentException("当前账本已变化，请重新打开后再恢复。");
         // Only copy data into the existing schema. Never execute DDL from a backup.
-        string[] tables=["accounts","categories","transactions","entries","receipts"];
+        string[] tables=["accounts","categories","transactions","entries","receipts","bill_labels","bill_files"];
+        EnsureExtras(tx);
         foreach(var table in tables.Reverse()) Execute(tx,"DELETE FROM "+table);
         foreach(var table in tables)
         {
+            if(table is "bill_labels" or "bill_files" && !HasTable(candidate,read,table)) continue;
             using var query=Command(candidate,read,"SELECT * FROM "+table);
             using var rows=query.ExecuteReader();
             var parameters=string.Join(",",Enumerable.Range(0,rows.FieldCount).Select(i=>"$"+i));
@@ -327,11 +332,12 @@ public sealed partial class LedgerStore
         }
     });
 
-    private void SaveCore(Ledger next,SqliteTransaction tx,Bill bill,Guid request,long expected=0,bool delete=false)
+    private void SaveCore(Ledger next,SqliteTransaction tx,Bill bill,Guid request,long expected=0,bool delete=false,bool updateExtras=false)
     {
         var utc=time.GetUtcNow().UtcDateTime;
         var id=bill.Id.ToString();
         var old=next.Find(bill.Id);
+        if(!updateExtras) bill=bill with {Tags=old?.Tags??"",AttachmentCount=old?.AttachmentCount??0};
         if((old?.Version??0)!=expected || (delete && old==null)) throw new ArgumentException("账单版本已变化。");
         var b=bill with { Version=expected+1,CreatedUtc=old?.CreatedUtc??utc,UpdatedUtc=utc };
         if(delete) next.Delete(bill.Id);

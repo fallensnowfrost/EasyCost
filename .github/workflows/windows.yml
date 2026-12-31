@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - run: ./tools/GetMiSans.ps1
       - run: dotnet restore EasyCost.slnx --locked-mode
       - run: dotnet build EasyCost.slnx -c Release --no-restore
       - run: dotnet run --project tests/Rules -c Release --no-build
