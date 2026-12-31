@@ -10,7 +10,7 @@ public partial class MainWindow
     private static Brush Ink(string hex)=>(Brush)new BrushConverter().ConvertFromString(hex)!;
     private static TextBlock CaptionText(string text,double size=14,string color="#20324C",bool bold=false)
         => new() {Text=text,FontSize=size,Foreground=ThemeBrush(color),TextWrapping=TextWrapping.Wrap,
-            FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,VerticalAlignment=VerticalAlignment.Center};
+            FontWeight=bold?UiFonts.SemiBold:UiFonts.Normal,VerticalAlignment=VerticalAlignment.Center};
     private static DockPanel IconTitle(string icon,string text,double size=16,string color="#20324C")
     {
         var line=new DockPanel();
@@ -65,6 +65,9 @@ public partial class MainWindow
         Field("calendar","交易日期",b.Day.ToString("yyyy-MM-dd"));
         if(b.Time is TimeOnly time) Field("clock","交易时间",time.ToString("HH:mm"));
         if(!string.IsNullOrWhiteSpace(b.Note)) Field("edit","备注",b.Note);
+        if(b.Tags.Length>0) Field("tag","标签","#"+string.Join("  #",b.TagNames));
+        if(b.AttachmentCount>0)
+            rows.Children.Add(ToolButton($"查看附件（{b.AttachmentCount}）",()=>PlanAction(()=>ViewBillFiles(b))));
         string Local(DateTime utc)=>TimeZoneInfo.ConvertTimeFromUtc(utc,store.Clock.LocalTimeZone).ToString("yyyy-MM-dd  HH:mm:ss");
         Field("add","创建时间",Local(b.CreatedUtc),true);
         if(b.UpdatedUtc>b.CreatedUtc) Field("refresh","最后修改",Local(b.UpdatedUtc),true);
