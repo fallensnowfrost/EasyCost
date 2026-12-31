@@ -311,6 +311,17 @@ if(args.Contains("--upgrade"))
     File.WriteAllText(csv,"微信支付账单\n交易时间,交易类型,商品,收/支,金额(元),当前状态,交易单号\n2024-02-10 11:12:34,商户消费,咖啡,支出,¥18.20,支付成功,12345\n2024-02-10 11:12:34,商户消费,咖啡,支出,¥18.20,支付成功,12345\n2024-02-10,转账,转账,收入,30,已收钱,77777");
     var wxStatement=Statement.Read(csv,acct,vault.Book,DateTime.Now);
     Check(wxStatement.Rows.Single().Category=="餐饮" && wxStatement.Duplicates==1 && wxStatement.Ignored==1,"微信导入过滤和去重");
+    var imported=vault.Book.Copy();
+    imported.Save(wxStatement.Rows.Single(),DateTime.Now);
+    File.WriteAllText(csv,File.ReadAllText(csv).Replace("12345","54321"));
+    var similar=Statement.Read(csv,acct,imported,DateTime.Now);
+    Check(similar.Rows.Length==0 && similar.ReviewRows.Length==1 && similar.Duplicates==1 &&
+        similar.TradeNumbers[similar.ReviewRows[0].Id]=="54321","不同单号同分钟同金额可复核，同单号只出现一次");
+    imported.Save(similar.ReviewRows.Single(),DateTime.Now);
+    Check(Statement.Read(csv,acct,imported,DateTime.Now).Duplicates==2,"复核入账后重新导入仍可去重");
+    File.WriteAllText(csv,"交易日期,收/支,金额\n2024-02-10,支出,12\n2024-02-10,支出,12");
+    var noNumber=Statement.Read(csv,acct,vault.Book,DateTime.Now);
+    Check(noNumber.Rows.Single().Id!=noNumber.ReviewRows.Single().Id,"无单号的两笔相同消费可以分别入账");
     File.WriteAllText(csv,"交易时间,交易分类,商品说明,收/支,金额,交易状态,交易订单号\n2024-02-10,交通出行,地铁,支出,3.80,交易成功,88888");
     Check(Statement.Read(csv,acct,vault.Book,DateTime.Now).Rows.Single().Fen==380,"支付宝中文表头");
     File.WriteAllText(csv,"交易日期,借方金额,贷方金额,摘要\n2024-02-10,0,3500.90,工资");

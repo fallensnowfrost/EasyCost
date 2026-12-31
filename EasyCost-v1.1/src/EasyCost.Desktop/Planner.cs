@@ -218,16 +218,20 @@ public partial class MainWindow
             preview.Children.Clear();
             var target=(Account)account.SelectedItem;
             var result=Statement.Read(picker.FileName,target,book,Now);
-            preview.Children.Add(CaptionText($"可选 {result.Rows.Length} 笔    疑似重复 {result.Duplicates}    跳过 {result.Ignored}    无效 {result.Invalid}",15,"#244578",true));
+            preview.Children.Add(CaptionText($"新记录 {result.Rows.Length}    待复核 {result.ReviewRows.Length}    重复 {result.Duplicates}    跳过 {result.Ignored}    无效 {result.Invalid}",15,"#244578",true));
             preview.Children.Add(CaptionText($"开户日 {target.Start:yyyy-MM-dd} 之前或未来的记录计为无效。导入历史账单前可在账户页提前期初日期。跳过转账、提现及未完成等记录。按住 Ctrl 可取消选中，只有选中行会导入。",13,muted));
-            if(result.Rows.Length==0) return;
-            var list=new ListBox {Height=235,SelectionMode=SelectionMode.Extended,ItemsSource=result.Rows.Select((b,index)=>
-                $"{index+1}   {b.Day:yyyy-MM-dd}   {(b.Kind==Kind.Expense?"支出":b.Kind==Kind.Refund?"退款":"收入")} {Money(b.Fen)}   {b.Category}   {b.Note}").ToArray()};
+            var candidates=result.Rows.Concat(result.ReviewRows).ToArray();
+            if(candidates.Length==0) return;
+            if(result.ReviewRows.Length>0)
+                preview.Children.Add(CaptionText("待复核记录与已有账单或本文件其他行相似，默认不导入。核对后点击对应行选中。",13,muted));
+            var list=new ListBox {Height=235,SelectionMode=SelectionMode.Multiple,ItemsSource=candidates.Select((b,index)=>
+                $"{index+1} {(index>=result.Rows.Length?"[待复核] ":"")}{b.Day:yyyy-MM-dd} {b.Time:HH:mm}  {(b.Kind==Kind.Expense?"支出":b.Kind==Kind.Refund?"退款":"收入")} {Money(b.Fen)}   {b.Category}   {b.Note}  {result.TradeNumbers[b.Id]}").ToArray()};
             preview.Children.Add(list);
             list.SelectAll();
+            for(int i=result.Rows.Length;i<candidates.Length;i++) list.SelectedItems.Remove(list.Items[i]);
             preview.Children.Add(ToolButton("核对并导入",()=>PlanAction(()=>{
                 var chosen=list.SelectedItems.Cast<string>().ToHashSet();
-                var selected=result.Rows.Where((_,i)=>chosen.Contains((string)list.Items[i])).ToArray();
+                var selected=candidates.Where((_,i)=>chosen.Contains((string)list.Items[i])).ToArray();
                 if(selected.Length==0) throw new ArgumentException("请选择记录。");
                 decimal Sum(Kind kind)=>selected.Where(b=>b.Kind==kind).Sum(b=>(decimal)b.Fen);
                 if(!Review(this,"确认批量入账",$"{target.Name}  ·  {selected.Length} 笔\n收入 {Money(Sum(Kind.Income))}   支出 {Money(Sum(Kind.Expense))}   退款 {Money(Sum(Kind.Refund))}\n写入前会创建独立备份。","导入")) return;
