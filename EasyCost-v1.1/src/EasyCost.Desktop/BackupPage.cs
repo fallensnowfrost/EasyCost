@@ -56,7 +56,7 @@ public partial class MainWindow
         Add("当前账本 · 文件修改时间",TimeZoneInfo.ConvertTimeFromUtc(File.GetLastWriteTimeUtc(store.DataFile),store.Clock.LocalTimeZone),book.Accounts.Count,book.Bills.Count);
         Add("备份 · 文件修改时间",TimeZoneInfo.ConvertTimeFromUtc(File.GetLastWriteTimeUtc(path),store.Clock.LocalTimeZone),accounts,bills);
         panel.Children.Add(cards);
-        panel.Children.Add(new TextBlock {TextWrapping=TextWrapping.Wrap,Text="会先为当前账本创建快照。预算、周期规则、分类和模板以备份为准，旧备份可能不含这些内容。自动规则下次启动会补记。备份中的快捷键设置也会恢复，旧版备份缺少设置时保留当前配置。备份目录沿用本机设置。"});
+        panel.Children.Add(new TextBlock {TextWrapping=TextWrapping.Wrap,Text="会先为当前账本创建快照。信用额度、分期、储蓄目标、预算、周期规则、分类和模板以备份为准，旧备份可能不含这些内容。自动规则下次启动会补记。备份中的快捷键设置也会恢复，旧版备份缺少设置时保留当前配置。备份目录沿用本机设置。"});
         var actions=new StackPanel {Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};
         var cancel=new Button {Content="取消",IsCancel=true,IsDefault=true};
         var accept=new Button {Content="确认覆盖并恢复",Background=Brushes.Firebrick,Foreground=Brushes.White};

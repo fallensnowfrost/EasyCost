@@ -71,7 +71,11 @@ public partial class MainWindow
     private bool SwitchPage()
     {
         int page=Nav.SelectedIndex;
-        Heading.Text=new[]{"首页","账单","统计","账户","计划","设置"}[page];
+        Heading.Text=new[]{"首页","账单","统计","账户","计划","设置","财务"}[page];
+        FinancePage.Visibility=ShowWhen(page==6);
+        FinanceNotice.Visibility=Visibility.Collapsed;
+        if(page==0 && (plans.Credit.Length>0 || plans.Repayments.Length>0)) UpdateFinanceNotice();
+        if(page==6) RenderFinance();
         StatsPage.Visibility=ShowWhen(page==2);
         AccountsPage.Visibility=ShowWhen(page==3);
         SettingsPage.Visibility=ShowWhen(page==5);
@@ -181,7 +185,7 @@ public partial class MainWindow
         foreach(var a in book.Accounts.Where(a=>affected.Any(b=>b.Delta(a.Id)!=0)))
         {
             lines.Add($"{a.Name}    {Money(book.Balance(a))} → {Money(next.Balance(a))}");
-            if(next.FirstNegative(a,affected.Min(b=>b.Day)) is DateOnly date)
+            if(!Finance.IsDebt(a.Type) && next.FirstNegative(a,affected.Min(b=>b.Day)) is DateOnly date)
             {
                 negative=true;
                 lines.Add($"{a.Name} 在 {date:yyyy-MM-dd} 出现负余额，请检查是否漏记收入。");

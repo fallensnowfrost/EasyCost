@@ -9,7 +9,12 @@ public record StandingOrder(Guid Id,Guid Account,string Name,Kind Kind,long Fen,
 {
     public DateOnly On(DateOnly month)=>new(month.Year,month.Month,Math.Min(Day,DateTime.DaysInMonth(month.Year,month.Month)));
 }
-public record Plans(Budget[] Limits,StandingOrder[] Orders);
+public record Plans(Budget[] Limits,StandingOrder[] Orders)
+{
+    public CreditLine[] Credit {get;init;}=[];
+    public RepaymentPlan[] Repayments {get;init;}=[];
+    public SavingsGoal[] Goals {get;init;}=[];
+}
 public sealed partial class LedgerStore
 {
     private static Plans ReadPlans(SqliteConnection db,SqliteTransaction? tx)
@@ -23,6 +28,14 @@ public sealed partial class LedgerStore
     }
     private static void ValidatePlans(Plans data)
     {
+        if(data.Credit==null || data.Goals==null || data.Repayments==null ||
+           data.Credit.Any(c=>c==null || c.Account==Guid.Empty || c.Limit<=0 || c.ReminderDay is <1 or >31) ||
+           data.Goals.Any(g=>g==null || g.Account==Guid.Empty || g.Target<=0 || string.IsNullOrWhiteSpace(g.Name)) ||
+           data.Repayments.Any(p=>p==null || p.Account==Guid.Empty || p.Months is <1 or >360 ||
+               p.Principal<p.Months || p.FirstDue>DateOnly.MaxValue.AddMonths(1-p.Months)) ||
+           data.Credit.Select(c=>c.Account).Concat(data.Repayments.Select(p=>p.Account))
+               .Concat(data.Goals.Select(g=>g.Account)).Distinct().Count()!=data.Credit.Length+data.Goals.Length+data.Repayments.Length)
+            throw new ArgumentException("请检查额度、提醒日期、储蓄目标及分期金额。每期至少一分，每个账户仅可绑定一项。");
         if(data.Limits==null || data.Orders==null ||
            data.Limits.Any(b=>b==null || b.Category==null || b.Month.Day!=1 || b.Fen<=0) ||
            data.Limits.DistinctBy(b=>(b.Month,b.Category)).Count()!=data.Limits.Length ||

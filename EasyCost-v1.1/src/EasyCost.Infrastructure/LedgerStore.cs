@@ -251,6 +251,10 @@ public sealed partial class LedgerStore
     }
 
     public void DeleteAccount(Guid id) => Write((next,tx)=>{
+        var managed=ReadPlans(tx.Connection!,tx);
+        if(managed.Goals.Any(g=>g.Account==id) || managed.Credit.Any(c=>c.Account==id) ||
+            managed.Repayments.Any(p=>p.Account==id))
+            throw new ArgumentException("请先在财务页解除该账户的目标或还款计划。");
         next.DeleteAccount(id);
         if(Used(tx.Connection!,tx,id))
             Execute(tx,"UPDATE accounts SET sort_order=0,name_key='retired:'||id,version=version+1 WHERE id=$0",id.ToString());
@@ -271,6 +275,9 @@ public sealed partial class LedgerStore
         return Used(db,null,id);
     }
     public void ChangeAccount(Account edited) => Write((next,tx)=>{
+        var oldType=next.Accounts.FirstOrDefault(a=>a.Id==edited.Id)?.Type;
+        if(oldType!=edited.Type && (Finance.IsManaged(oldType??"") || Finance.IsManaged(edited.Type)))
+            throw new ArgumentException("借贷及信用账户不可更改类型。");
         next.ChangeAccount(edited,DateOnly.FromDateTime(time.GetLocalNow().DateTime),Used(tx.Connection!,tx,edited.Id));
         var a=next.Accounts.Single(a=>a.Id==edited.Id);
         Execute(tx,"UPDATE accounts SET name=$0,name_key=$1,kind=$2,opening_day=$3,opening_fen=$4,version=version+1 WHERE id=$5",

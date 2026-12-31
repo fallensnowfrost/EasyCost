@@ -385,6 +385,37 @@ static class DpiChecks
             ((ComboBox)planner.FindName("Appearance")).SelectedIndex=0;
             planner.Close();
         }
+        var financeDb=new LedgerStore(Path.Combine(Path.GetTempPath(),"EC-finance-ui-"+Guid.NewGuid(),"Data","ledger.db"));
+        var savings=new Account(Guid.NewGuid(),"旅行储蓄",day,820000,"银行卡");
+        financeDb.Add(savings);
+        financeDb.Add(new(Guid.NewGuid(),"现金",day,10000,"现金"));
+        financeDb.OpenFinance(new(Guid.NewGuid(),"日常消费卡",day,0,"信用卡"),135000,2000000,day.Day,null,0,day,"");
+        financeDb.OpenFinance(new(Guid.NewGuid(),"相机",day,0,"分期"),360000,0,0,null,12,day.AddMonths(1),"购物");
+        financeDb.SavePlans(financeDb.LoadPlans() with {Goals=[new(savings.Id,"旅行基金",1200000,day.AddMonths(6))]});
+        foreach(var scale in new[]{100,125,150})
+        {
+            var finance=new MainWindow(financeDb);
+            finance.AdaptWidth(scale==100?1140:860);
+            var notice=(Button)finance.FindName("FinanceNotice");
+            if(notice.Visibility!=Visibility.Visible) throw new Exception("信用核对日提醒缺失");
+            notice.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var view=(FrameworkElement)finance.Content;
+            finance.Content=null;
+            Render(view,"finance",scale,scale==100?1140:860,840,"总资产","总负债","净资产","储蓄目标","年度报告","信用账户与借贷");
+            foreach(var financeAction in new[]{"新增信用账户","借入或借出","分期消费","新增储蓄目标","额度","还款","期次","管理","年度报告"})
+            {
+                var btn=All<Button>(view).First(b=>b.Content as string==financeAction);
+                btn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var sheet=finance.ActiveSheet??throw new Exception(financeAction+" 未打开");
+                var panel=(FrameworkElement)sheet.Content;
+                panel.Measure(new Size(620,600));
+                panel.Arrange(new Rect(0,0,620,600));
+                if(financeAction=="年度报告" && !All<TextBlock>(panel).Any(t=>t.Text=="3,600.00"))
+                    throw new Exception("年度分期支出错误");
+                sheet.Close();
+            }
+            finance.Close();
+        }
         var pass=Guid.NewGuid().ToString();
         demo.Protect(pass);
         var secure=new MainWindow(demo);

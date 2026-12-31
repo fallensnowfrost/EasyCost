@@ -93,7 +93,7 @@ public partial class MainWindow
 
     private void UpdateUnits()
     {
-        BalanceCaption.Text=$"当前总余额（{currency.Unit}）";
+        BalanceCaption.Text=$"当前净资产（{currency.Unit}）";
         Rows.Columns[^1].Header=$"金额（{currency.Unit}）";
         UpdateTime();
     }

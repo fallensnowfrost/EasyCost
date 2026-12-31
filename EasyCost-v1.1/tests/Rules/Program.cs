@@ -401,6 +401,7 @@ if(args.Contains("--upgrade"))
     Reject(()=>vault.AddBatch([sample,sample with {Id=Guid.NewGuid(),Fen=-1}]),"批量记账失败回滚");
     Check(new LedgerStore(vaultpath,password:secret).Book.Bills.Count==2,"验证回滚后重启");
 }
+FinanceChecks.Run(Check,Reject);
 sealed class SimulatedClock : TimeProvider
 {
     private DateTimeOffset instant=DateTimeOffset.UtcNow;
