@@ -4,19 +4,25 @@ on:
     branches: [main]
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: windows-latest
-    timeout-minutes: 20
+    runs-on: windows-2025
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: EasyCost-v1.1
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: e05eea08f40630d149c5f7b499ea46e94b6e52d1
+          path: baseline
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
@@ -26,10 +32,88 @@ jobs:
       - run: dotnet build EasyCost.slnx -c Release --no-restore
       - run: dotnet run --project tests/Rules -c Release --no-build
       - run: dotnet run --project tests/Performance -c Release --no-build -- --dpi
-      - run: ./tools/Publish.ps1 -CreateZip
+      - name: Test plain and encrypted 2.3 databases
+        run: |
+          ./tools/TestMigration.ps1 -PreviousSource ../baseline/EasyCost-v1.1 -Output "$env:RUNNER_TEMP/fixtures"
+      - name: Build portable and MSI packages
+        run: |
+          dotnet tool install wix --version 4.0.6 --tool-path ../.cli/wix
+          if($LASTEXITCODE){throw 'WiX install failed'}
+          $env:DOTNET_ROLL_FORWARD='Major'
+          ./tools/BuildRelease.ps1
+          . ./tools/ReleaseInfo.ps1
+          New-Item -ItemType Directory ../packages | Out-Null
+          Copy-Item "$releaseDir/$msiName","$releaseDir/$releaseName.zip","$releaseDir/SHA256SUMS.txt" ../packages
+      - name: Build original 2.3.0 installer
+        run: |
+          New-Item -ItemType Directory ../baseline/.cli | Out-Null
+          Copy-Item ../.cli/wix,../.cli/MiSans ../baseline/.cli -Recurse
+          $env:DOTNET_ROLL_FORWARD='Major'
+          ../baseline/EasyCost-v1.1/tools/BuildInstaller.ps1
+          New-Item -ItemType Directory ../upgrade | Out-Null
+          Copy-Item ../baseline/EasyCost-v1.1/artifacts/EasyCost-2.3.0-x64.msi ../upgrade/baseline.msi
+          Copy-Item "$env:RUNNER_TEMP/fixtures/plain-before.db" ../upgrade/fixture.db
       - uses: actions/upload-artifact@v4
         with:
           name: EasyCost-win-x64
-          path: EasyCost-v1.1/artifacts/EasyCost-win-x64.zip
+          path: packages/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upgrade-fixtures
+          path: upgrade/
+          retention-days: 1
+          compression-level: 0
+  install:
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [clean, upgrade]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: EasyCost-win-x64
+          path: packages
+      - if: matrix.scenario == 'upgrade'
+        uses: actions/download-artifact@v4
+        with:
+          name: upgrade-fixtures
+          path: packages
+      - name: Install, launch, verify data and uninstall
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./EasyCost-v1.1/tools/TestInstaller.ps1 -Scenario ${{ matrix.scenario }} -Packages ./packages
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [verify, install]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: EasyCost-win-x64
+          path: packages
+      - name: Verify and publish tested files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd packages && sha256sum -c SHA256SUMS.txt)
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '/^## / { show=($2==ver); next } show' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "简账 EasyCost $version" --notes-file notes.md --draft packages/*.msi packages/*.zip packages/SHA256SUMS.txt
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          gh release view "$GITHUB_REF_NAME" --json url,isDraft,assets
