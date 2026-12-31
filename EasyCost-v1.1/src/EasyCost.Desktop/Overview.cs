@@ -66,7 +66,7 @@ public partial class MainWindow
             var stack=new StackPanel { MinWidth=148 };
             stack.Children.Add(title);
             var balance=Money(book.Balance(account));
-            var value=new TextBlock { Text=balance,FontFamily=UiFonts.Amount,FontSize=21,FontWeight=FontWeights.SemiBold,
+            var value=new TextBlock { Text=balance,FontFamily=UiFonts.Amount,FontSize=21,FontWeight=UiFonts.SemiBold,
                 Margin=new Thickness(3,2,0,0) };
             value.Typography.NumeralAlignment=FontNumeralAlignment.Tabular;
             stack.Children.Add(new Viewbox {Child=value,HorizontalAlignment=HorizontalAlignment.Left,

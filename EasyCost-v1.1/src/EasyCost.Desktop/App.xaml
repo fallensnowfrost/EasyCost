@@ -6,6 +6,10 @@
    <ResourceDictionary Source="Assets/Banks.xaml"/>
    <ResourceDictionary Source="Assets/Fields.xaml"/>
   </ResourceDictionary.MergedDictionaries>
+  <Style TargetType="ToolTip">
+    <Setter Property="FontFamily" Value="{x:Static local:UiFonts.Body}"/>
+    <Setter Property="FontWeight" Value="{x:Static local:UiFonts.Normal}"/>
+  </Style>
   <SolidColorBrush x:Key="CanvasBrush" Color="#F5F6F8"/>
   <SolidColorBrush x:Key="PanelBrush" Color="White"/>
   <SolidColorBrush x:Key="TextBrush" Color="#20324C"/>

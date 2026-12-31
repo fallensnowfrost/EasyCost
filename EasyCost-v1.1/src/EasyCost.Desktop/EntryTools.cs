@@ -25,7 +25,7 @@ public partial class MainWindow
         var close=new Button {Content="关闭",IsCancel=true};
         DockPanel.SetDock(close,Dock.Right);
         head.Children.Add(close);
-        head.Children.Add(new TextBlock {Text=title,FontSize=19,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
+        head.Children.Add(new TextBlock {Text=title,FontSize=19,FontWeight=UiFonts.SemiBold,VerticalAlignment=VerticalAlignment.Center});
         panel.Children.Add(head);
         body=new StackPanel { Margin=new Thickness(0,8,0,0) };
         panel.Children.Add(new ScrollViewer {Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=510});

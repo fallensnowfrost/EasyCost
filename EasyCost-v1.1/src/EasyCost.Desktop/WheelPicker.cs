@@ -81,7 +81,7 @@ internal sealed class WheelPanel : Border
         top.Children.Add(cancel);
         top.Children.Add(ok);
         top.Children.Add(new TextBlock { Text=clock?"选择时间":"选择日期", FontSize=17,
-            FontWeight=FontWeights.SemiBold, HorizontalAlignment=HorizontalAlignment.Center,
+            FontWeight=UiFonts.SemiBold, HorizontalAlignment=HorizontalAlignment.Center,
             VerticalAlignment=VerticalAlignment.Center });
         var surface = new Grid { Margin=new Thickness(0,12,0,8) };
         body.Children.Add(surface);
@@ -162,7 +162,7 @@ internal sealed class WheelColumn : Border
         SizeChanged+=(_,_)=>strip.Width=ActualWidth;
         for(int i=-3;i<=3;i++)
         {
-            var label=new TextBlock { FontSize=i==0?20:16, FontWeight=i==0?FontWeights.SemiBold:FontWeights.Normal,
+            var label=new TextBlock { FontSize=i==0?20:16, FontWeight=i==0?UiFonts.SemiBold:UiFonts.Normal,
                 Foreground=i==0?Brushes.MidnightBlue:Brushes.SlateGray, VerticalAlignment=VerticalAlignment.Center,
                 HorizontalAlignment=HorizontalAlignment.Center, Opacity=Math.Abs(i) switch {0=>1,1=>.85,_=>.48} };
             strip.Children.Add(new Border { Height=Step, Child=label });

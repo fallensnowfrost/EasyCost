@@ -39,7 +39,7 @@ internal sealed class Sheet : ContentControl
             System.Windows.Automation.AutomationProperties.SetName(close,"关闭");
             DockPanel.SetDock(close,Dock.Right);
             bar.Children.Add(close);
-            bar.Children.Add(new TextBlock {Text=title,FontSize=22,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center});
+            bar.Children.Add(new TextBlock {Text=title,FontSize=22,FontWeight=UiFonts.SemiBold,VerticalAlignment=VerticalAlignment.Center});
             DockPanel.SetDock(bar,Dock.Top);
             card.Children.Add(bar);
         }

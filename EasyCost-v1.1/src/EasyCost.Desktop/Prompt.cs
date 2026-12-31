@@ -37,7 +37,7 @@ internal static class Prompt
         if(owner is not MainWindow host)
         {
             // Startup errors have no application window to host a layer.
-            var startup=new Window {Title=title,FontFamily=UiFonts.Body,FontSize=14,
+            var startup=new Window {Title=title,FontFamily=UiFonts.Body,FontWeight=UiFonts.Normal,FontSize=14,
                 WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,
                 WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize,
                 Width=456,SizeToContent=SizeToContent.Height,Content=Frame(panel)};
@@ -57,7 +57,7 @@ internal static class Prompt
             Stroke=danger?Brushes.Firebrick:Brushes.RoyalBlue, StrokeThickness=2.6, StrokeStartLineCap=PenLineCap.Round,
             StrokeEndLineCap=PenLineCap.Round, HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
         row.Children.Add(badge);
-        row.Children.Add(new TextBlock {Text=title,Margin=new Thickness(11,0,0,0),FontWeight=FontWeights.SemiBold,
+        row.Children.Add(new TextBlock {Text=title,Margin=new Thickness(11,0,0,0),FontWeight=UiFonts.SemiBold,
             FontSize=19,Foreground=MainWindow.ThemeBrush("#20324C"),VerticalAlignment=VerticalAlignment.Center});
         return row;
     }
