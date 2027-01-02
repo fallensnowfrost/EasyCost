@@ -18,7 +18,7 @@ try {
     $id=$productCode
     $upgrade='36A78D61-D267-43A7-B334-0550C2065292'
     $component='BF031539-B663-46D4-B590-2256C82BE253'
-    $output="$releaseDir/$msiName"
+    $output="$buildDir/$msiName"
     $defines=@()
     if($Verification){
         $defines=@('-d','Verification=1')

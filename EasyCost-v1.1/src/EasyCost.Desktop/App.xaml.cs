@@ -20,7 +20,7 @@ public partial class App : Application
         {
             var root=e.Args.Contains("--demo")
                 ? System.IO.Path.Combine(System.IO.Path.GetTempPath(),"EasyCostDemo-"+Guid.NewGuid())
-                : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"EasyCost");
+                : StorageLocation.Current;
             System.IO.Directory.CreateDirectory(root);
             try
             {
@@ -37,8 +37,9 @@ public partial class App : Application
             ShutdownMode=ShutdownMode.OnExplicitShutdown;
             var store=EasyCost.Infrastructure.LedgerStore.Encrypted(path)?EasyCost.Desktop.MainWindow.UnlockStore(path):
                 new EasyCost.Infrastructure.LedgerStore(path,
-                clock:new RegionClock(),seedWallets:!(e.Args.Contains("--demo") && e.Args.Contains("--icons")));
+                clock:new RegionClock());
             if(store==null){Shutdown();return;}
+#if DEBUG
             if(e.Args.Contains("--demo") && e.Args.Contains("--icons"))
             {
                 var day=DateOnly.FromDateTime(DateTime.Today);
@@ -52,6 +53,7 @@ public partial class App : Application
                     store.Save(new Bill(Guid.NewGuid(),category=="工资"?Kind.Income:Kind.Expense,
                         fen,bank.Id,null,day,null,category,"",DateTime.UtcNow),Guid.NewGuid());
             }
+#endif
             var main=new MainWindow(store);
             if(e.Args.Contains("--demo") && e.Args.Contains("--compact")) main.Width=910;
             if(e.Args.Contains("--demo")) main.Title+=" · 独立测试库";

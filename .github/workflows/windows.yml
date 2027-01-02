@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e05eea08f40630d149c5f7b499ea46e94b6e52d1
+          ref: f41c70cf35acb2af4c14f652e93364c140367b03
           path: baseline
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
@@ -32,10 +32,10 @@ jobs:
       - run: dotnet build EasyCost.slnx -c Release --no-restore
       - run: dotnet run --project tests/Rules -c Release --no-build
       - run: dotnet run --project tests/Performance -c Release --no-build -- --dpi
-      - name: Test plain and encrypted 2.3 databases
+      - name: Test plain and encrypted 2.4 databases
         run: |
           ./tools/TestMigration.ps1 -PreviousSource ../baseline/EasyCost-v1.1 -Output "$env:RUNNER_TEMP/fixtures"
-      - name: Build portable and MSI packages
+      - name: Build portable and EXE packages
         run: |
           dotnet tool install wix --version 4.0.6 --tool-path ../.cli/wix
           if($LASTEXITCODE){throw 'WiX install failed'}
@@ -43,15 +43,12 @@ jobs:
           ./tools/BuildRelease.ps1
           . ./tools/ReleaseInfo.ps1
           New-Item -ItemType Directory ../packages | Out-Null
-          Copy-Item "$releaseDir/$msiName","$releaseDir/$releaseName.zip","$releaseDir/SHA256SUMS.txt" ../packages
-      - name: Build original 2.3.0 installer
+          Copy-Item "$releaseDir/$setupName","$releaseDir/$releaseName.zip","$releaseDir/SHA256SUMS.txt" ../packages
+      - name: Verify original 2.4.0 installer
         run: |
-          New-Item -ItemType Directory ../baseline/.cli | Out-Null
-          Copy-Item ../.cli/wix,../.cli/MiSans ../baseline/.cli -Recurse
-          $env:DOTNET_ROLL_FORWARD='Major'
-          ../baseline/EasyCost-v1.1/tools/BuildInstaller.ps1
           New-Item -ItemType Directory ../upgrade | Out-Null
-          Copy-Item ../baseline/EasyCost-v1.1/artifacts/EasyCost-2.3.0-x64.msi ../upgrade/baseline.msi
+          Invoke-WebRequest https://github.com/fallensnowfrost/EasyCost/releases/download/v2.4.0/EasyCost-2.4.0-x64.msi -OutFile ../upgrade/baseline.msi
+          if((Get-FileHash ../upgrade/baseline.msi).Hash -ne '2f7e8864edf0fdad597e258f6b08265fb53da370f2541722a843876ae5f2421f'){throw 'Unexpected baseline MSI'}
           Copy-Item "$env:RUNNER_TEMP/fixtures/plain-before.db" ../upgrade/fixture.db
       - uses: actions/upload-artifact@v4
         with:
@@ -114,6 +111,6 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v ver="$version" '/^## / { show=($2==ver); next } show' CHANGELOG.md > notes.md
           grep -q '[^[:space:]]' notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "简账 EasyCost $version" --notes-file notes.md --draft packages/*.msi packages/*.zip packages/SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "简账 EasyCost $version" --notes-file notes.md --draft packages/*.exe packages/*.zip packages/SHA256SUMS.txt
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest
           gh release view "$GITHUB_REF_NAME" --json url,isDraft,assets
