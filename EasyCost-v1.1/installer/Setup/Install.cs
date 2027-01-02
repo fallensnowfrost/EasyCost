@@ -87,15 +87,18 @@ internal static class Install
         {
             using (var payload = Assembly.GetExecutingAssembly().GetManifestResourceStream("Installer.msi")!)
             using (var output = File.Create(msi)) payload.CopyTo(output);
+            // MSI expects the value quoted separately, not the entire PROPERTY=value argument.
+            var log = Path.Combine(Path.GetTempPath(),"EasyCost-Setup-"+Guid.NewGuid()+".log");
             var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"msiexec.exe"))
             {
                 UseShellExecute=false, CreateNoWindow=true,
-                ArgumentList={ "/i",msi,"/qn","/norestart","INSTALLFOLDER="+program }
+                Arguments=$"/i \"{msi}\" /qn /norestart /L*v \"{log}\" INSTALLFOLDER=\"{program}\""
             };
             using var proc = Process.Start(start)!;
             proc.WaitForExit();
             if (proc.ExitCode is not (0 or 3010))
-                throw new IOException($"Windows 安装失败（{proc.ExitCode}）。请退出简账并确认没有安装更高版本。");
+                throw new IOException($"Windows 安装失败（{proc.ExitCode}）。请退出简账后重试。日志位于 {log}");
+            try { File.Delete(log); } catch (IOException) { }
             if (!File.Exists(Path.Combine(program,"EasyCost.exe")) || !Same(ProgramDir,program))
                 throw new IOException("未能确认程序安装位置，已保留原账本设置。");
             Registry.SetValue(StorageLocation.Key,"Root",data);

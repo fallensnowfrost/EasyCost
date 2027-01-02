@@ -74,7 +74,13 @@ $exe=Join-Path $program 'EasyCost.exe'
 $ledger=Join-Path $data 'Data/ledger.db'
 function Invoke-Setup([string]$Destination,[int]$Expected){
     $process=Start-Process $setup -ArgumentList "--quiet `"$program`" `"$Destination`"" -PassThru -WindowStyle Hidden
-    if(!$process.WaitForExit(120000) -or $process.ExitCode -ne $Expected){throw "EXE setup returned $($process.ExitCode), expected $Expected"}
+    if(!$process.WaitForExit(120000) -or $process.ExitCode -ne $Expected){
+        Get-ChildItem $env:TEMP -Filter 'EasyCost-Setup-*.log' | ForEach-Object {
+            Select-String -LiteralPath $_.FullName -Pattern 'Return value 3|Error [0-9]{4}' -Context 3,1
+            Get-Content -LiteralPath $_.FullName -Tail 8
+        }
+        throw "EXE setup returned $($process.ExitCode), expected $Expected"
+    }
 }
 Invoke-Setup $program 1
 if(Test-Path $exe){throw 'Overlapping paths should be rejected'}
