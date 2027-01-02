@@ -90,9 +90,16 @@ if((Get-ItemPropertyValue HKCU:\Software\EasyCost\Storage Root) -ne $data){throw
 if($Scenario -eq 'upgrade' -and ((Get-FileHash $oldLedger).Hash -ne $before -or (Get-FileHash $ledger).Hash -ne $before)){throw 'Ledger copy mismatch'}
 Write-Host "PASS EXE $Scenario with custom program and ledger folders"
 Test-App $releaseVersion
+if($Scenario -eq 'clean'){
+    python -c "import sqlite3,sys,pathlib; db=sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri()+'?mode=ro',uri=True); counts=[db.execute('select count(*) from '+table).fetchone()[0] for table in ('accounts','transactions','entries','receipts')]; print(counts); sys.exit(any(counts))" $ledger
+    if($LASTEXITCODE){throw 'Expected empty accounts and transactions on first launch'}
+    Write-Host 'PASS empty ledger on first launch'
+}
 $after=(Get-FileHash $ledger).Hash
 if($Scenario -eq 'upgrade' -and $after -ne $before){throw 'Ledger changed during upgrade'}
 if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A730DF25-38CB-42DA-8095-000200040000}'){throw 'Old MSI registration still present'}
 Invoke-Installer "{$productCode}" 'uninstall' '/x'
-if((Test-Path $exe) -or (Test-Path $shortcut) -or (Get-FileHash $ledger).Hash -ne $after){throw 'Uninstall verification failed'}
+if(Test-Path $exe){throw "Uninstall left executable at $exe"}
+if(Test-Path $shortcut){throw 'Uninstall left Start menu shortcut'}
+if((Get-FileHash $ledger).Hash -ne $after){throw 'Uninstall changed ledger'}
 Write-Host "PASS $Scenario, uninstall removed app and preserved data"
