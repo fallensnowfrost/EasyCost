@@ -6,7 +6,7 @@ dotnet-sdk-*.zip
 .nuget/
 .cli/
 artifacts/
-/EasyCost-v1.1/src/EasyCost.Desktop/Assets/Logo/Comparison.png
+/EasyCost/src/EasyCost.Desktop/Assets/Logo/Comparison.png
 TestResults/
 *.msi
 *.wixpdb
