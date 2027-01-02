@@ -20,7 +20,7 @@ public partial class App : Application
         {
             var root=e.Args.Contains("--demo")
                 ? System.IO.Path.Combine(System.IO.Path.GetTempPath(),"EasyCostDemo-"+Guid.NewGuid())
-                : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"EasyCost");
+                : StorageLocation.Current;
             System.IO.Directory.CreateDirectory(root);
             try
             {

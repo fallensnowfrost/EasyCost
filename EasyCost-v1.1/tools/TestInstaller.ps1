@@ -11,9 +11,12 @@ $ledger=Join-Path $data 'Data/ledger.db'
 $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) '简账 EasyCost.lnk'
 if((Test-Path $exe) -or (Test-Path $data) -or (Test-Path $shortcut)){throw 'Expected a clean EasyCost installation environment.'}
 $Packages=(Resolve-Path $Packages).Path
-$msi=Join-Path $Packages $msiName
+$setup=Join-Path $Packages $setupName
+$wizard=Start-Process $setup -ArgumentList '--check-ui' -PassThru -WindowStyle Hidden
+if(!$wizard.WaitForExit(60000) -or $wizard.ExitCode){throw "Wizard rendering failed: $($wizard.ExitCode)"}
+Write-Host 'PASS MiSans wizard and both path fields'
 function Invoke-Installer([string]$Path,[string]$Step,[string]$Mode='/i'){
-    $Path=(Get-Item -LiteralPath $Path).FullName
+    if($Mode -eq '/i'){$Path=(Get-Item -LiteralPath $Path).FullName}
     $log=Join-Path $env:RUNNER_TEMP "$Step.log"
     Write-Host "Starting $Step with $Path"
     $process=Start-Process msiexec.exe -ArgumentList "$Mode `"$Path`" /qn /norestart /L*v! `"$log`"" -PassThru -WindowStyle Hidden
@@ -60,14 +63,30 @@ if($Scenario -eq 'upgrade'){
     Invoke-Installer (Join-Path $Packages 'baseline.msi') 'install-baseline'
     New-Item -ItemType Directory -Force (Split-Path $ledger) | Out-Null
     Copy-Item "$Packages/fixture.db" $ledger
-    Test-App '2.3.0'
+    Test-App '2.4.0'
     $before=(Get-FileHash $ledger).Hash
 }
-Invoke-Installer $msi "install-$Scenario"
+$oldLedger=$ledger
+$oldExe=$exe
+$program=Join-Path $env:RUNNER_TEMP '简账 EasyCost'
+$data=Join-Path $env:RUNNER_TEMP '我的 账本'
+$exe=Join-Path $program 'EasyCost.exe'
+$ledger=Join-Path $data 'Data/ledger.db'
+function Invoke-Setup([string]$Destination,[int]$Expected){
+    $process=Start-Process $setup -ArgumentList "--quiet `"$program`" `"$Destination`"" -PassThru -WindowStyle Hidden
+    if(!$process.WaitForExit(120000) -or $process.ExitCode -ne $Expected){throw "EXE setup returned $($process.ExitCode), expected $Expected"}
+}
+Invoke-Setup $program 1
+if(Test-Path $exe){throw 'Overlapping paths should be rejected'}
+Invoke-Setup $data 0
+if(Test-Path $oldExe){throw 'Old executable still present'}
+if((Get-ItemPropertyValue HKCU:\Software\EasyCost\Storage Root) -ne $data){throw 'Incorrect storage path'}
+if($Scenario -eq 'upgrade' -and ((Get-FileHash $oldLedger).Hash -ne $before -or (Get-FileHash $ledger).Hash -ne $before)){throw 'Ledger copy mismatch'}
+Write-Host "PASS EXE $Scenario with custom program and ledger folders"
 Test-App $releaseVersion
 $after=(Get-FileHash $ledger).Hash
 if($Scenario -eq 'upgrade' -and $after -ne $before){throw 'Ledger changed during upgrade'}
-if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{9A256B70-A85A-40B9-98CA-1ADDE89D39FF}'){throw 'Old MSI registration still present'}
-Invoke-Installer $msi 'uninstall' '/x'
+if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{A730DF25-38CB-42DA-8095-000200040000}'){throw 'Old MSI registration still present'}
+Invoke-Installer "{$productCode}" 'uninstall' '/x'
 if((Test-Path $exe) -or (Test-Path $shortcut) -or (Get-FileHash $ledger).Hash -ne $after){throw 'Uninstall verification failed'}
 Write-Host "PASS $Scenario, uninstall removed app and preserved data"

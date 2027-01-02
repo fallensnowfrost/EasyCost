@@ -7,5 +7,6 @@ $releaseDir=[IO.Path]::GetFullPath("$PSScriptRoot/../artifacts/releases/$release
 $buildDir=[IO.Path]::GetFullPath("$PSScriptRoot/../artifacts/build/$releaseVersion")
 $releaseName="EasyCost-$releaseVersion-win-x64"
 $msiName="EasyCost-$releaseVersion-x64.msi"
+$setupName="EasyCost-$releaseVersion-Setup-x64.exe"
 # Keep the upgrade code unchanged. A new MSI product code is required for each version.
 $productCode='A730DF25-38CB-42DA-8095-{0:X4}{1:X4}{2:X4}' -f $parts.Major,$parts.Minor,$parts.Build

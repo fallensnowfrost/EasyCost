@@ -15,6 +15,7 @@
           <Component Id="Application" Guid="$(var.ComponentCode)">
             <File Id="DesktopExe" Source="$(var.Executable)" Name="EasyCost.exe" />
             <RegistryValue Root="HKCU" Key="Software\$(var.Folder)" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+            <RegistryValue Root="HKCU" Key="Software\$(var.Folder)" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]"/>
             <?ifndef Verification ?>
               <Shortcut Id="StartShortcut" Directory="ProgramMenuFolder" Name="简账 EasyCost"
                         Target="[#DesktopExe]" WorkingDirectory="INSTALLFOLDER" Icon="EasyCost.ico" />
