@@ -42,6 +42,7 @@
      <TextBox Name="DataPath" AutomationProperties.Name="账本保存位置"/>
     </DockPanel>
     <TextBlock Foreground="#536988" TextWrapping="Wrap" Margin="0,12,0,0" Text="账本和凭证保存在 Data 子目录，默认备份保存在 Backups 子目录。卸载时保留数据。"/>
+    <TextBlock Foreground="#536988" TextWrapping="Wrap" Margin="0,8,0,0" Text="简账使用小米 MiSans 字体。默认联网校时，可在设置中关闭。"/>
    </StackPanel>
   </Border>
   <TextBlock Name="Status" TextWrapping="Wrap" Foreground="#435D80" MinHeight="46" Margin="2,15,2,4"/>

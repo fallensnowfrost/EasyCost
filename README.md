@@ -73,4 +73,10 @@
 
 ---
 
+## 许可与隐私
+
+EasyCost 自有代码采用 [GNU GPL 第 3 版](LICENSE)（仅此版本，`GPL-3.0-only`），不提供任何担保。第三方资源适用各自的许可。2.4.1 默认联网校时，可在设置中关闭。
+
+[Code signing policy](docs/code-signing.md) · [隐私说明](docs/privacy.md) · [第三方资源](docs/third-party.md)
+
 [开发与构建](docs/development.md) · [自动测试](https://github.com/fallensnowfrost/EasyCost/actions) · [历史设计文档](docs/history/1.1/)
