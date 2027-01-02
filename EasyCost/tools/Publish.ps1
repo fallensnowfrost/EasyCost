@@ -24,6 +24,7 @@ try {
     Copy-Item -LiteralPath "$PWD\使用与验证.md" -Destination "$out\使用与验证.md" -Force
     Copy-Item -LiteralPath "$PWD/../CHANGELOG.md" -Destination "$out/CHANGELOG.md" -Force
     $notices=New-Item -ItemType Directory -Force -Path "$out\Licenses"
+    Copy-Item -LiteralPath "$PWD/../LICENSE" -Destination "$out/LICENSE" -Force
     $packages=Join-Path $env:DOTNET_CLI_HOME '.nuget/packages'
     $manifest=Get-Content "$out\EasyCost.Desktop.deps.json" -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach($item in $manifest.libraries.PSObject.Properties){
@@ -43,7 +44,7 @@ try {
     [IO.Compression.ZipFile]::CreateFromDirectory($out,$tmp,[IO.Compression.CompressionLevel]::Optimal,$true)
     $zip=[IO.Compression.ZipFile]::OpenRead($tmp)
     try {
-        foreach($file in $required){
+        foreach($file in ($required + @('LICENSE'))){
             if(!$zip.GetEntry("$name/$file")){throw "Archive missing $file"}
         }
     } finally { $zip.Dispose() }

@@ -193,7 +193,11 @@ public partial class MainWindow : Window
     {
         using var source=typeof(MainWindow).Assembly.GetManifestResourceStream("EasyCost.Notices")!;
         using var reader=new StreamReader(source);
-        Review(this,"第三方许可",reader.ReadToEnd(),null);
+        using var license=typeof(MainWindow).Assembly.GetManifestResourceStream("EasyCost.License")!;
+        using var terms=new StreamReader(license);
+        Review(this,"软件许可","简账 EasyCost · GPL-3.0-only（仅限自有代码）\n"+
+            "源码与声明 https://github.com/fallensnowfrost/EasyCost\n\n"+
+            terms.ReadToEnd()+"\n\n第三方许可\n"+reader.ReadToEnd(),null);
     }
 
     private void Prev(object s,RoutedEventArgs e) { if(month>DateOnly.MinValue) month=month.AddMonths(-1); RefreshPage(); }

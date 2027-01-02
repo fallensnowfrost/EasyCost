@@ -17,6 +17,7 @@
     <Resource Include="../../../.cli/MiSans/MiSans-Semibold.ttf" Link="Assets/Fonts/MiSans-Semibold.ttf"/>
     <Resource Include="../../../.cli/MiSans/MiSans-Bold.ttf" Link="Assets/Fonts/MiSans-Bold.ttf"/>
     <EmbeddedResource Include="Assets/Notices.txt" LogicalName="EasyCost.Notices"/>
+    <EmbeddedResource Include="../../../LICENSE" LogicalName="EasyCost.License"/>
     <Resource Include="Assets/Logo/EasyCost-1024.png"/>
     <ProjectReference Include="../EasyCost.Infrastructure/EasyCost.Infrastructure.csproj"/>
     <ProjectReference Include="../EasyCost.Domain/EasyCost.Domain.csproj"/>

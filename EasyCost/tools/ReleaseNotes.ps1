@@ -38,4 +38,6 @@ Get-FileHash .\$zip -Algorithm SHA256
 ``````
 
 [使用指南]($repo/blob/main/EasyCost/使用与验证.md) · [完整更新记录]($repo/blob/main/CHANGELOG.md) · [反馈问题]($repo/issues/new)
+
+[Code signing policy]($repo/blob/main/docs/code-signing.md) · [隐私说明]($repo/blob/main/docs/privacy.md) · [对应版本源码]($repo/tree/v$Version)
 "@
